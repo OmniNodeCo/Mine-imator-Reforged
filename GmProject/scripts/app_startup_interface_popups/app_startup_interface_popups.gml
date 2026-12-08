@@ -129,6 +129,7 @@ popup_worldgenerator.version_label = "Reforged 1.1.14"
 		water = true
 		caves = true
 		terrain = 0
+		climate = 0
 		buildings = 0
 	}
 	

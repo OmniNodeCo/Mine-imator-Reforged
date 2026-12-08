@@ -1,7 +1,7 @@
 /// popup_worldgenerator_draw()
 /// @desc World generator popup: creates a random blocky world (hills,
-/// islands, mountains or flat land, with caves, water, trees, villages
-/// and cities) from a seed, writes it as a .schematic file and puts
+/// islands, mountains or flat land, any climate, with caves, water,
+/// trees, villages and cities) from a seed, writes it as a .schematic file and puts
 /// it on the workbench as a new scenery. Same seed and settings always
 /// produce the same world.
 
@@ -52,6 +52,15 @@ function popup_worldgenerator_draw()
 	draw_radiobutton("worldgeneratortisland", dx + quarterw, dy + 22, 1, popup.terrain = 1, popup_worldgenerator_set_terrain)
 	draw_radiobutton("worldgeneratortmountains", dx + quarterw * 2, dy + 22, 2, popup.terrain = 2, popup_worldgenerator_set_terrain)
 	draw_radiobutton("worldgeneratortflat", dx + quarterw * 3, dy + 22, 3, popup.terrain = 3, popup_worldgenerator_set_terrain)
+	tab_next()
+
+	// Climate: standard, desert, snowy or mushroom island
+	tab_control(46)
+	draw_label(text_get("worldgeneratorclimate"), dx, dy - 3, fa_left, fa_top, c_text_secondary, 1, font_label)
+	draw_radiobutton("worldgeneratorcstandard", dx, dy + 22, 0, popup.climate = 0, popup_worldgenerator_set_climate)
+	draw_radiobutton("worldgeneratorcdesert", dx + quarterw, dy + 22, 1, popup.climate = 1, popup_worldgenerator_set_climate)
+	draw_radiobutton("worldgeneratorcsnowy", dx + quarterw * 2, dy + 22, 2, popup.climate = 2, popup_worldgenerator_set_climate)
+	draw_radiobutton("worldgeneratorcmushroom", dx + quarterw * 3, dy + 22, 3, popup.climate = 3, popup_worldgenerator_set_climate)
 	tab_next()
 
 	// Buildings: none, a village of houses around a well, or a city

@@ -15,8 +15,8 @@
 
 function action_worldgenerator_generate()
 {
-	var size, height, rough, roughpct, trees, water, caves, terrain, buildings, seedstr, seed, wseed;
-	var tname, bname;
+	var size, height, rough, roughpct, trees, water, caves, terrain, buildings, climate, seedstr, seed, wseed;
+	var tname, bname, cname;
 	
 	// Settings (textboxes accept expressions)
 	size = clamp(round(eval(popup_worldgenerator.tbx_size.text, 64)), 8, 96)
@@ -28,6 +28,7 @@ function action_worldgenerator_generate()
 	caves = popup_worldgenerator.caves
 	terrain = popup_worldgenerator.terrain
 	buildings = popup_worldgenerator.buildings
+	climate = popup_worldgenerator.climate
 	seedstr = popup_worldgenerator.tbx_seed.text
 	seed = worldgenerator_mc_seed(seedstr)
 	// One LCG step before any use: the raw seed enters the position
@@ -43,7 +44,7 @@ function action_worldgenerator_generate()
 	// kept as the origin of the numbering)
 	var salt_hill, salt_bump, salt_detail, salt_tree, salt_treex, salt_treez, salt_trunk, salt_leaf;
 	var salt_cave1, salt_cave2, salt_cave3, salt_bedrock, salt_spruce;
-	var salt_ridge, salt_island, salt_village, salt_city;
+	var salt_ridge, salt_island, salt_village, salt_city, salt_cactus, salt_mush;
 	salt_hill = 14357617
 	salt_bump = 15357617
 	salt_detail = 16357617
@@ -61,6 +62,8 @@ function action_worldgenerator_generate()
 	salt_island = 38357617
 	salt_village = 39357617
 	salt_city = 50357617
+	salt_cactus = 54357617
+	salt_mush = 55357617
 	var off;
 	off = 1000000
 	
@@ -69,13 +72,15 @@ function action_worldgenerator_generate()
 	// 8 gravel, 9 andesite, 10 granite, 11 diorite, 12 sandstone, 13 bedrock,
 	// 14 snow, 15 coal, 16 iron, 17 gold, 18 redstone, 19 lapis, 20 diamond,
 	// 21 spruce log, 22 spruce leaves, 23 oak planks, 24 glass, 25 cobblestone,
-	// 26 stone bricks, 27 farmland, 28 wheat, 29 lantern
+	// 26 stone bricks, 27 farmland, 28 wheat, 29 lantern, 30 cactus,
+	// 31 ice, 32 mycelium, 33 red mushroom block, 34 brown mushroom
+	// block, 35 mushroom stem
 	var pal_names, pal, pal_written, nextidx, i;
-	pal_names = array("minecraft:air", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:sand", "minecraft:water", "minecraft:oak_log", "minecraft:oak_leaves", "minecraft:gravel", "minecraft:andesite", "minecraft:granite", "minecraft:diorite", "minecraft:sandstone", "minecraft:bedrock", "minecraft:snow_block", "minecraft:coal_ore", "minecraft:iron_ore", "minecraft:gold_ore", "minecraft:redstone_ore", "minecraft:lapis_ore", "minecraft:diamond_ore", "minecraft:spruce_log", "minecraft:spruce_leaves", "minecraft:oak_planks", "minecraft:glass", "minecraft:cobblestone", "minecraft:stone_bricks", "minecraft:farmland", "minecraft:wheat", "minecraft:lantern")
+	pal_names = array("minecraft:air", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:sand", "minecraft:water", "minecraft:oak_log", "minecraft:oak_leaves", "minecraft:gravel", "minecraft:andesite", "minecraft:granite", "minecraft:diorite", "minecraft:sandstone", "minecraft:bedrock", "minecraft:snow_block", "minecraft:coal_ore", "minecraft:iron_ore", "minecraft:gold_ore", "minecraft:redstone_ore", "minecraft:lapis_ore", "minecraft:diamond_ore", "minecraft:spruce_log", "minecraft:spruce_leaves", "minecraft:oak_planks", "minecraft:glass", "minecraft:cobblestone", "minecraft:stone_bricks", "minecraft:farmland", "minecraft:wheat", "minecraft:lantern", "minecraft:cactus", "minecraft:ice", "minecraft:mycelium", "minecraft:red_mushroom_block", "minecraft:brown_mushroom_block", "minecraft:mushroom_stem")
 	pal = array()
 	pal_written = array()
 	nextidx = 0
-	for (i = 0; i < 30; i++)
+	for (i = 0; i < 35; i++)
 	{
 		pal[i] = -1
 		pal_written[i] = false
@@ -108,6 +113,13 @@ function action_worldgenerator_generate()
 		buildings = 0
 	if (buildings = 2 && (pal[23] < 0 || pal[24] < 0 || pal[25] < 0 || pal[26] < 0))
 		buildings = 0
+	// Climates whose surface block the pack does not know fall back
+	// to the standard look (cactus, ice and mushroom blocks already
+	// skip their own features individually)
+	if (climate = 2 && pal[14] < 0)
+		climate = 0
+	if (climate = 3 && pal[32] < 0)
+		climate = 0
 	
 	// Heightmap: smooth value noise in three octaves, roughness scales
 	// the amplitude, trees get their headroom reserved
@@ -197,10 +209,31 @@ function action_worldgenerator_generate()
 	
 	// Blocks (BlockData index order: vertical * size * size + depth * size + width)
 	var blocks, total, type, idx, beach, bt;
+	var clim_top, clim_sub, pad_top;
 	total = size * size * height
 	blocks = array()
 	for (i = 0; i < total; i++)
 		blocks[i] = 0
+	
+	clim_top = 3
+	clim_sub = 2
+	pad_top = 3
+	if (climate = 1)
+	{
+		clim_top = 4
+		clim_sub = 4
+		pad_top = 4
+	}
+	else if (climate = 2)
+	{
+		clim_top = 14
+		pad_top = 14
+	}
+	else if (climate = 3)
+	{
+		clim_top = 32
+		pad_top = 32
+	}
 	
 	for (x = 0; x < size; x++)
 	{
@@ -220,24 +253,34 @@ function action_worldgenerator_generate()
 					type = 13
 				else if (y < h - 3)
 				{
-					// Sandstone sits under beaches and the sea floor
-					type = (beach && y >= h - 6 && pal[12] >= 0 ? 12 : 1)
+					// Sandstone sits under beaches and the sea floor,
+					// and as a band under the desert sand
+					if (climate = 1 && y >= h - 8 && pal[12] >= 0)
+						type = 12
+					else
+						type = (beach && y >= h - 6 && pal[12] >= 0 ? 12 : 1)
 				}
 				else if (y < h - 1)
-					type = (beach ? 4 : 2)
+					type = (beach ? 4 : clim_sub)
 				else
-					type = (beach ? 4 : 3)
+					type = (beach ? 4 : clim_top)
 				
 				if (pal[type] < 0)
 					type = 0
 				blocks[y * size * size + z * size + x] = pal[type]
 			}
 			
-			// Fill up to the water level with water
+			// Fill up to the water level with water; a snowy world
+			// freezes the surface of its lakes
 			if (water)
 			{
 				for (y = h; y < water_level; y++)
-					blocks[y * size * size + z * size + x] = pal[5]
+				{
+					if (climate = 2 && pal[31] >= 0 && y = water_level - 1)
+						blocks[y * size * size + z * size + x] = pal[31]
+					else
+						blocks[y * size * size + z * size + x] = pal[5]
+				}
 			}
 		}
 	}
@@ -315,19 +358,22 @@ function action_worldgenerator_generate()
 	snowline = height
 	if (hmax - water_level >= 14 && pal[14] >= 0)
 		snowline = water_level + floor((hmax - water_level) * 0.68)
-	for (x = 0; x < size; x++)
+	if (climate != 2)
 	{
-		for (z = 0; z < size; z++)
+		for (x = 0; x < size; x++)
 		{
-			h = heights[z * size + x]
-			if (h >= snowline)
+			for (z = 0; z < size; z++)
 			{
-				for (y = h - 2; y <= h - 1; y++)
+				h = heights[z * size + x]
+				if (h >= snowline)
 				{
-					idx = y * size * size + z * size + x
-					bt = blocks[idx]
-					if (bt = pal[1] || bt = pal[2] || bt = pal[3])
-						blocks[idx] = pal[14]
+					for (y = h - 2; y <= h - 1; y++)
+					{
+						idx = y * size * size + z * size + x
+						bt = blocks[idx]
+						if (bt = pal[1] || bt = pal[2] || bt = pal[3])
+							blocks[idx] = pal[14]
+					}
 				}
 			}
 		}
@@ -386,7 +432,7 @@ function action_worldgenerator_generate()
 			if (base <= water_level + 1 || base >= snowline || base > height - 8)
 				continue
 			gt2 = blocks[(base - 1) * size * size + hpz * size + hpx]
-			if (!(gt2 = pal[2] || gt2 = pal[3]))
+			if (!(gt2 = pal[2] || gt2 = pal[3] || (climate = 1 && gt2 = pal[4]) || (climate = 2 && gt2 = pal[14]) || (climate = 3 && gt2 = pal[32])))
 				continue
 			
 			// The door faces the village center
@@ -405,14 +451,14 @@ function action_worldgenerator_generate()
 					{
 						for (y = hcol; y < base; y++)
 							blocks[y * size * size + (hpz + lz) * size + hpx + lx] = pal[2]
-						blocks[(base - 1) * size * size + (hpz + lz) * size + hpx + lx] = pal[3]
+						blocks[(base - 1) * size * size + (hpz + lz) * size + hpx + lx] = pad_top
 						heights[(hpz + lz) * size + hpx + lx] = base
 					}
 					else if (hcol > base)
 					{
 						for (y = base; y < hcol; y++)
 							blocks[y * size * size + (hpz + lz) * size + hpx + lx] = pal[0]
-						blocks[(base - 1) * size * size + (hpz + lz) * size + hpx + lx] = pal[3]
+						blocks[(base - 1) * size * size + (hpz + lz) * size + hpx + lx] = pad_top
 						heights[(hpz + lz) * size + hpx + lx] = base
 					}
 					// A cave pocket right under the pad would leave the
@@ -477,7 +523,7 @@ function action_worldgenerator_generate()
 			if (base > water_level + 1 && base < snowline && base <= height - 5)
 			{
 				gt2 = blocks[(base - 1) * size * size + vcz * size + vcx]
-				if (gt2 = pal[2] || gt2 = pal[3])
+				if (gt2 = pal[2] || gt2 = pal[3] || (climate = 1 && gt2 = pal[4]) || (climate = 2 && gt2 = pal[14]) || (climate = 3 && gt2 = pal[32]))
 				{
 					for (lx = -1; lx <= 1; lx++)
 					{
@@ -521,7 +567,7 @@ function action_worldgenerator_generate()
 					pcx += (vcx > pcx ? 1 : -1)
 					hcol = heights[pcz * size + pcx]
 					gt2 = blocks[(hcol - 1) * size * size + pcz * size + pcx]
-					if (gt2 = pal[2] || gt2 = pal[3])
+					if (gt2 = pal[2] || gt2 = pal[3] || gt2 = pal[4] || gt2 = pal[14] || gt2 = pal[32])
 					{
 						blocks[(hcol - 1) * size * size + pcz * size + pcx] = pal[8]
 						if (hcol >= 2 && blocks[(hcol - 2) * size * size + pcz * size + pcx] = pal[0])
@@ -533,7 +579,7 @@ function action_worldgenerator_generate()
 					pcz += (vcz > pcz ? 1 : -1)
 					hcol = heights[pcz * size + pcx]
 					gt2 = blocks[(hcol - 1) * size * size + pcz * size + pcx]
-					if (gt2 = pal[2] || gt2 = pal[3])
+					if (gt2 = pal[2] || gt2 = pal[3] || gt2 = pal[4] || gt2 = pal[14] || gt2 = pal[32])
 					{
 						blocks[(hcol - 1) * size * size + pcz * size + pcx] = pal[8]
 						if (hcol >= 2 && blocks[(hcol - 2) * size * size + pcz * size + pcx] = pal[0])
@@ -571,7 +617,7 @@ function action_worldgenerator_generate()
 				if (base <= water_level + 1 || base + 2 >= height)
 					continue
 				gt2 = blocks[(base - 1) * size * size + fmz * size + fmx]
-				if (!(gt2 = pal[2] || gt2 = pal[3]))
+				if (!(gt2 = pal[2] || gt2 = pal[3] || (climate = 1 && gt2 = pal[4]) || (climate = 2 && gt2 = pal[14]) || (climate = 3 && gt2 = pal[32])))
 					continue
 				ok2 = true
 				for (i = 0; i < placed_n; i++)
@@ -601,7 +647,9 @@ function action_worldgenerator_generate()
 								blocks[y * size * size + (fmz + lz) * size + fmx + lx] = pal[0]
 						}
 						heights[(fmz + lz) * size + fmx + lx] = base
-						if (base >= 2 && blocks[(base - 2) * size * size + (fmz + lz) * size + fmx + lx] = pal[0])
+						// Farmland always sits on solid dirt, whatever
+						// the climate put there before
+						if (base >= 2)
 							blocks[(base - 2) * size * size + (fmz + lz) * size + fmx + lx] = pal[2]
 					}
 				}
@@ -644,7 +692,7 @@ function action_worldgenerator_generate()
 				if (h <= water_level + 1 || h >= snowline || h + 4 >= height)
 					continue
 				gt2 = blocks[(h - 1) * size * size + lpz * size + lpx]
-				if (!(gt2 = pal[2] || gt2 = pal[3]))
+				if (!(gt2 = pal[2] || gt2 = pal[3] || (climate = 1 && gt2 = pal[4]) || (climate = 2 && gt2 = pal[14]) || (climate = 3 && gt2 = pal[32])))
 					continue
 				ok2 = true
 				for (i = 0; i < placed_n; i++)
@@ -843,6 +891,128 @@ function action_worldgenerator_generate()
 	var trunk, top;
 	if (trees)
 	{
+		// The climate decides what grows: cacti on the desert sand,
+		// giant mushrooms on the mycelium, trees everywhere else
+		// (spruces in a snowy world)
+		if (climate = 1)
+		{
+			// Cacti: one to three blocks tall, on the sand, never in
+			// or near water
+			if (pal[30] >= 0)
+			{
+				for (x = 0; x < size; x += 4)
+				{
+					for (z = 0; z < size; z += 4)
+					{
+						if (worldgenerator_mc_value(wseed, x + 3, z + 3, salt_cactus) > 0.28)
+							continue
+						
+						var cxp, czp, chh;
+						cxp = x + 1 + floor(worldgenerator_mc_value(wseed, x, z, salt_cactus + off) * 2)
+						czp = z + 1 + floor(worldgenerator_mc_value(wseed, x, z, salt_cactus + off * 2) * 2)
+						if (cxp < 1 || cxp > size - 2 || czp < 1 || czp > size - 2)
+							continue
+						
+						h = heights[czp * size + cxp]
+						if (h <= water_level + 1)
+							continue
+						if (blocks[(h - 1) * size * size + czp * size + cxp] != pal[4])
+							continue
+						
+						chh = 1 + floor(worldgenerator_mc_value(wseed, cxp, czp, salt_cactus + off * 3) * 3)
+						for (y = h; y < h + chh; y++)
+						{
+							if (y < height)
+								blocks[y * size * size + czp * size + cxp] = pal[30]
+						}
+					}
+				}
+			}
+		}
+		else if (climate = 3)
+		{
+			// Giant mushrooms on the mycelium: a tall stem with a
+			// wide red cap, or a short one with a brown cap
+			if (pal[33] >= 0 && pal[34] >= 0 && pal[35] >= 0)
+			{
+				var mxp, mzp, stem, mtop;
+				for (x = 0; x < size; x += 6)
+				{
+					for (z = 0; z < size; z += 6)
+					{
+						if (worldgenerator_mc_value(wseed, x + 3, z + 3, salt_mush) > 0.4)
+							continue
+						
+						mxp = x + 1 + floor(worldgenerator_mc_value(wseed, x, z, salt_mush + off) * 4)
+						mzp = z + 1 + floor(worldgenerator_mc_value(wseed, x, z, salt_mush + off * 2) * 4)
+						if (mxp < 2 || mxp > size - 3 || mzp < 2 || mzp > size - 3)
+							continue
+						
+						h = heights[mzp * size + mxp]
+						if (h <= water_level + 1)
+							continue
+						if (blocks[(h - 1) * size * size + mzp * size + mxp] != pal[32])
+							continue
+						
+						if (worldgenerator_mc_value(wseed, mxp, mzp, salt_mush + off * 3) < 0.5)
+						{
+							// Big red mushroom
+							stem = 4 + floor(worldgenerator_mc_value(wseed, mxp, mzp, salt_mush + off * 4) * 3)
+							mtop = h + stem - 1
+							if (mtop + 2 >= height)
+							{
+								stem = height - 2 - h
+								mtop = h + stem - 1
+							}
+							if (stem >= 2)
+							{
+								for (y = h; y <= mtop; y++)
+									blocks[y * size * size + mzp * size + mxp] = pal[35]
+								for (lx = -2; lx <= 2; lx++)
+								{
+									for (lz = -2; lz <= 2; lz++)
+									{
+										if (abs(lx) = 2 && abs(lz) = 2 && worldgenerator_mc_value(wseed, mxp + lx * 3, mzp + lz * 3, salt_mush) < 0.5)
+											continue
+										idx = (mtop + 1) * size * size + (mzp + lz) * size + mxp + lx
+										if (blocks[idx] = pal[0])
+											blocks[idx] = pal[33]
+										if (mtop + 2 < height)
+										{
+											idx = (mtop + 2) * size * size + (mzp + lz) * size + mxp + lx
+											if (abs(lx) + abs(lz) <= 1 && blocks[idx] = pal[0])
+												blocks[idx] = pal[33]
+										}
+									}
+								}
+							}
+						}
+						else
+						{
+							// Small brown mushroom
+							stem = 2 + floor(worldgenerator_mc_value(wseed, mxp, mzp, salt_mush + off * 4) * 2)
+							mtop = h + stem - 1
+							if (mtop + 1 < height)
+							{
+								for (y = h; y <= mtop; y++)
+									blocks[y * size * size + mzp * size + mxp] = pal[35]
+								for (lx = -1; lx <= 1; lx++)
+								{
+									for (lz = -1; lz <= 1; lz++)
+									{
+										idx = (mtop + 1) * size * size + (mzp + lz) * size + mxp + lx
+										if (blocks[idx] = pal[0])
+											blocks[idx] = pal[34]
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		else
+		{
 		for (x = 0; x < size; x += 6)
 		{
 			for (z = 0; z < size; z += 6)
@@ -870,6 +1040,8 @@ function action_worldgenerator_generate()
 					continue
 				
 				snowy = h >= snowline
+				if (climate = 2)
+					snowy = true
 				if (snowy && pal[21] >= 0 && pal[22] >= 0)
 				{
 					// Spruce: taller trunk, conical leaf crown
@@ -946,6 +1118,7 @@ function action_worldgenerator_generate()
 				}
 			}
 		}
+		}
 	}
 	
 	// Write the uncompressed .schematic (big-endian NBT): a root
@@ -969,7 +1142,14 @@ function action_worldgenerator_generate()
 		bname = "-village"
 	else if (buildings = 2)
 		bname = "-city"
-	fn = folder + "/generated-world-" + worldgenerator_mc_seed_string(seed) + "-" + string(size) + "x" + string(size) + "x" + string(height) + "-r" + string(roughpct) + (trees ? "-trees" : "") + (water ? "-water" : "") + (caves ? "-caves" : "") + tname + bname + ".schematic"
+	cname = ""
+	if (climate = 1)
+		cname = "-desert"
+	else if (climate = 2)
+		cname = "-snowy"
+	else if (climate = 3)
+		cname = "-mushroom"
+	fn = folder + "/generated-world-" + worldgenerator_mc_seed_string(seed) + "-" + string(size) + "x" + string(size) + "x" + string(height) + "-r" + string(roughpct) + (trees ? "-trees" : "") + (water ? "-water" : "") + (caves ? "-caves" : "") + tname + cname + bname + ".schematic"
 	
 	bf = buffer_create(total + 2048, buffer_grow, 1)
 	
@@ -992,7 +1172,7 @@ function action_worldgenerator_generate()
 	// Palette compound
 	worldgenerator_write_byte(bf, 10)
 	worldgenerator_write_string_nbt(bf, "Palette")
-	for (i = 0; i < 30; i++)
+	for (i = 0; i < 35; i++)
 	{
 		if (pal_written[i])
 		{
