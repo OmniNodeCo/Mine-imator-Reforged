@@ -42,6 +42,57 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   step that decorrelates it. As a side effect, the same seed produces
   a different layout than in previous versions.
 
+## Reforged 1.1.15 (2026-12-09)
+
+### New features
+
+* **Motion capture: BVH import.** File > Import motion capture bakes a
+  BVH motion capture file onto every selected character as keyframes -
+  root motion and rotation on the character itself, the pose on body,
+  head, arms and legs, with forearms and shins driving the elbow and
+  knee bends:
+  * Works with **any skeleton convention**: joints are found by name
+    and alias (Mixamo's `RightLeg`-names-the-shin included), and limbs
+    are baked by looking at the direction the BVH limb points and
+    bending by the fold of the lower limb around the anatomical hinge
+    axis - so T-pose and A-pose rigs, arms-up or arms-down rest poses
+    and differently-twisted bone frames all come out right
+  * The character's **forward is resolved from the toes**, because
+    some rigs' hip bones face backward (which would silently flip
+    every elbow and knee); rigs without feet fall back to the knee
+    fold direction
+  * Elbows and knees bend the way the rig means it: positive bend =
+    flexion on both arms and legs, matching the rig geometry; the
+    import scales to the character's hip height and to the project
+    tempo, so the motion keeps its real-world duration
+  * **Fully undoable**: undo removes exactly the keyframes the import
+    created and restores any values it overwrote in keyframes that
+    were already there - your own keyframes are never touched
+  * Validated against real Mixamo capture data (T-pose and a full walk
+    cycle): the baked rotations rebuild the captured limb directions
+    exactly, up to the rig's single bend axis per limb (a forearm's
+    pronation cannot be represented and is discarded)
+
+* **World generator: climate styles.** A new Climate row in the popup
+  (Standard / Desert / Snowy / Mushroom), combining freely with the
+  terrain types, buildings and the caves/trees/water toggles:
+  * **Desert** - sand surface with a sandstone band beneath, cacti
+    (1 - 3 blocks) instead of trees, lakes become oases
+  * **Snowy** - snow-covered ground, spruce trees only, frozen lakes
+    (an ice sheet on the water surface)
+  * **Mushroom** - mycelium ground with giant mushrooms: tall stems
+    with wide red caps, or short ones with brown caps
+  * Villages build in every climate (their pads top with the climate's
+    surface block), and each climate block is pack-gated - a texture
+    pack without it falls back to the standard look
+
+### Fixes
+
+* **Mushroom worlds lost their mushroom stems** (world generator). The
+  palette build and write loops stopped one entry short, so the
+  generator's 36th palette entry (the mushroom stem) never made it
+  into the file and giant mushrooms came out cap-less.
+
 ## Reforged 1.1.14 (2026-11-19)
 
 ### New features
