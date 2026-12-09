@@ -395,6 +395,12 @@
 		"setasdefault": "Are you sure you want to set these settings as the default? This cannot be undone.",
 		"resetrender": "Are you sure you want to reset all render settings?"
 	},
+	"mocap/": {
+		"nocharacter": "Select a character to import the motion capture onto",
+		"readfailed": "Could not read the motion capture file",
+		"noskeleton": "No usable skeleton found in the motion capture file",
+		"imported": "Imported %1 frames of motion capture onto %2 rig(s)"
+	},
 	"filedialog/": {
 		"saverig": "Rig pack",
 		"saverigcaption": "Choose where to save the rig pack",
@@ -426,6 +432,8 @@
 			"colorcaption": "Import colors",
 			"model": "Model files",
 			"modelcaption": "Open model",
+			"mocap": "BVH motion capture files",
+			"mocapcaption": "Import motion capture",
 			"render": "Mine-imator render settings",
 			"rendercaption": "Import render settings"
 		},
@@ -479,6 +487,7 @@
 			"saveas": "Save project as...",
 			"import": "Import asset...",
 			"worldimport": "Import from world...",
+			"importmocap": "Import motion capture...",
 			"generateworld": "Generate world...",
 			"contentcenter": "Content center...",
 			"installshaders": "Install shaders...",

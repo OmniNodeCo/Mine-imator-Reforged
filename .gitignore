@@ -16,3 +16,6 @@ Installer/Linux/Mine-imator/usr/local/bin/
 /CppGen/*/Logs/
 /build-cppgen/
 Tools/texture-tester/repairs/
+# Unlicensed mocap test fixtures (downloaded on demand, see mocap_reference.py)
+/Tools/testdata/
+/Tools/__pycache__/
