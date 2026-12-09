@@ -45,13 +45,13 @@ function mocap_axis_rot(axis, angle)
 	return array(c, -s, 0, s, c, 0, 0, 0, 1)
 }
 
-/// mocap_mat_rot(W)
-/// @arg W
+/// mocap_mat_rot(wm)
+/// @arg wm
 /// @desc The rotation part of a joint_world result.
 
-function mocap_mat_rot(W)
+function mocap_mat_rot(wm)
 {
-	return array(W[0], W[1], W[2], W[3], W[4], W[5], W[6], W[7], W[8])
+	return array(wm[0], wm[1], wm[2], wm[3], wm[4], wm[5], wm[6], wm[7], wm[8])
 }
 
 /// mocap_mat_char(m)
@@ -65,15 +65,15 @@ function mocap_mat_char(m)
 	return array(m[0], m[2], m[1], m[6], m[8], m[7], m[3], m[5], m[4])
 }
 
-/// mocap_mat_root_world(W)
-/// @arg W
+/// mocap_mat_root_world(wm)
+/// @arg wm
 /// @desc S * R * S with S = P: a joint's world rotation read in
 /// Mine-imator's world axes (BVH y(up) -> Z, z(forward) -> Y).
 
-function mocap_mat_root_world(W)
+function mocap_mat_root_world(wm)
 {
 	var R;
-	R = mocap_mat_rot(W)
+	R = mocap_mat_rot(wm)
 	return mocap_mat_mul(array(1, 0, 0, 0, 0, 1, 0, 1, 0), mocap_mat_mul(R, array(1, 0, 0, 0, 0, 1, 0, 1, 0)))
 }
 
@@ -159,8 +159,10 @@ function mocap_joint_world(moc, ji, base)
 		j = parents[j]
 	}
 	
-	R = MAT_IDENTITY
-	Rprev = MAT_IDENTITY
+	// A plain 9-element row-major identity (MAT_IDENTITY would be the
+	// runtime's 16-element GameMaker matrix)
+	R = array(1, 0, 0, 0, 1, 0, 0, 0, 1)
+	Rprev = array(1, 0, 0, 0, 1, 0, 0, 0, 1)
 	px = 0
 	py = 0
 	pz = 0
@@ -168,7 +170,7 @@ function mocap_joint_world(moc, ji, base)
 	for (k = chainn - 1; k >= 0; k--)
 	{
 		j = chain[k]
-		L = MAT_IDENTITY
+		L = array(1, 0, 0, 0, 1, 0, 0, 0, 1)
 		ai = chanstart[j] + posch[j] + base
 		ro = rotorder[j]
 		ron = string_length(ro)

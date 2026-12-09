@@ -29,7 +29,7 @@ function mocap_apply(char, moc, hobj = null)
 	var d1, d2, n, nr, nl, nrl, nll, tipr, tipl, tiprl, tippll, toe;
 	var rootx, rooty, rootz, hy, s, disp;
 	var ax, ay, az, fsign, fstep, f, dd, comp, cn, hf, vdot;
-	var tls, vroot, vrot, vlimb, i, pi, p;
+	var tls, vroot, vrot, vlimb, i, part, p;
 	
 	names = moc[? "name"]
 	motion = moc[? "motion"]
@@ -52,9 +52,9 @@ function mocap_apply(char, moc, hobj = null)
 	legltl = null
 	if (char.part_list != null)
 	{
-		for (pi = 0; pi < ds_list_size(char.part_list); pi++)
+		for (part = 0; part < ds_list_size(char.part_list); part++)
 		{
-			p = char.part_list[|pi]
+			p = char.part_list[|part]
 			if (p.model_part_name = "body")
 				bodytl = p
 			else if (p.model_part_name = "head")

@@ -75,7 +75,10 @@ function mocap_read_bvh(fn)
 		{
 			j = jointsn
 			names[j] = toks[i + 1]
-			parents[j] = stackd > 0 ? stack[stackd - 1] : -1
+			if (stackd > 0)
+				parents[j] = stack[stackd - 1]
+			else
+				parents[j] = -1
 			offx[j] = 0
 			offy[j] = 0
 			offz[j] = 0
@@ -90,7 +93,10 @@ function mocap_read_bvh(fn)
 			// End Site: a leaf marker, not an animatable joint
 			j = jointsn
 			names[j] = "EndSite" + string(j)
-			parents[j] = stackd > 0 ? stack[stackd - 1] : -1
+			if (stackd > 0)
+				parents[j] = stack[stackd - 1]
+			else
+				parents[j] = -1
 			offx[j] = 0
 			offy[j] = 0
 			offz[j] = 0
