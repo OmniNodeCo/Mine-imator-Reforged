@@ -80,7 +80,7 @@ function action_worldgenerator_generate()
 	pal = array()
 	pal_written = array()
 	nextidx = 0
-	for (i = 0; i < 35; i++)
+	for (i = 0; i < 36; i++)
 	{
 		pal[i] = -1
 		pal_written[i] = false
@@ -1172,7 +1172,7 @@ function action_worldgenerator_generate()
 	// Palette compound
 	worldgenerator_write_byte(bf, 10)
 	worldgenerator_write_string_nbt(bf, "Palette")
-	for (i = 0; i < 35; i++)
+	for (i = 0; i < 36; i++)
 	{
 		if (pal_written[i])
 		{
