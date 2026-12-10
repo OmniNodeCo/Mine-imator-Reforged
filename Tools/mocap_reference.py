@@ -48,11 +48,26 @@ import sys
 # ---------------------------------------------------------------------------
 
 def parse_bvh(text):
-    """Token parser like mocap_read_bvh.gml: whitespace tokens, a brace
-    stack for the hierarchy, end sites as zero-channel joints named
-    "EndSite<j>", and a motion block read as flat frame-major channel
-    data (rows gated to numbers, frames = min(header, rows))."""
-    toks = text.split()
+    """Parser like mocap_read_bvh.gml: the file is read line by line and
+    the tokens of each line collected into one flat list (splitting the
+    whole file at once would be quadratic in the file size on large
+    captures; the flat list keeps the token stream identical to a
+    whole-file whitespace split), a brace stack for the hierarchy, end
+    sites as zero-channel joints named "EndSite<j>", and the motion
+    block read as flat frame-major channel data (tokens gated to
+    numbers, frames = min(header, data actually present))."""
+    def is_number(tok):
+        try:
+            float(tok)
+            return True
+        except ValueError:
+            return False
+
+    toks = []
+    for line in text.split("\n"):
+        for t in line.replace("\r", " ").replace("\t", " ").split(" "):
+            if t != "":
+                toks.append(t)
     n = len(toks)
     names, parents, offx, offy, offz = [], [], [], [], []
     posch, rotorder, chanstart = [], [], []
@@ -66,18 +81,15 @@ def parse_bvh(text):
     in_motion = False
     while i < n:
         t = toks[i]
-        if in_motion:
-            try:
-                v = float(t)
-            except ValueError:
-                i += 1
-                continue
-            motion.append(v)
+        if in_motion and is_number(t):
+            motion.append(float(t))
             i += 1
             continue
         if t == "HIERARCHY":
             i += 1
         elif t == "ROOT" or t == "JOINT":
+            if i + 1 >= n:
+                break
             j = len(names)
             names.append(toks[i + 1])
             parents.append(stack[-1] if stack else -1)
@@ -93,20 +105,26 @@ def parse_bvh(text):
             posch.append(0); rotorder.append("")
             chanstart.append(chan_total)
             i += 2
-        elif t == "OFFSET":
+        elif t == "OFFSET" and j >= 0:
+            if i + 3 >= n:
+                break
             offx[j] = float(toks[i + 1])
             offy[j] = float(toks[i + 2])
             offz[j] = float(toks[i + 3])
             i += 4
-        elif t == "CHANNELS":
-            cnt = int(toks[i + 1])
+        elif t == "CHANNELS" and j >= 0:
+            if i + 1 >= n:
+                break
+            cnt = int(float(toks[i + 1]))
+            if cnt < 0 or i + 2 + cnt > n:
+                break
             npos = 0
             rot = ""
             for c in range(cnt):
                 ch = toks[i + 2 + c]
-                if ch.endswith("position"):
+                if "position" in ch:
                     npos += 1
-                elif ch.endswith("rotation"):
+                elif "rotation" in ch:
                     rot += ch[0]
             posch[j] = npos
             rotorder[j] = rot
@@ -120,16 +138,15 @@ def parse_bvh(text):
                 stack.pop()
             i += 1
         elif t == "MOTION":
-            # Consume the header (exactly two numbers) before the
-            # motion data starts
-            i += 1
-            if i < n and toks[i] == "Frames:":
-                frames_hdr = int(toks[i + 1])
-                i += 2
-            if i + 1 < n and toks[i] == "Frame" and toks[i + 1] == "Time:":
-                ftime = float(toks[i + 2])
-                i += 3
             in_motion = True
+            i += 1
+        elif t == "Frames:" and i + 1 < n:
+            frames_hdr = int(float(toks[i + 1]))
+            i += 2
+        elif t == "Frame" and i + 1 < n and toks[i + 1] == "Time:":
+            if i + 2 < n:
+                ftime = float(toks[i + 2])
+            i += 3
         else:
             i += 1
     frames = min(frames_hdr, len(motion) // chan_total) if chan_total else 0
@@ -146,6 +163,7 @@ def parse_bvh(text):
 # ---------------------------------------------------------------------------
 # mocap_math.gml mirror
 # ---------------------------------------------------------------------------
+
 
 I = [1, 0, 0, 0, 1, 0, 0, 0, 1]
 

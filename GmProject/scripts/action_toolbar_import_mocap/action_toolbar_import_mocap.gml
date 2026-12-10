@@ -101,24 +101,24 @@ function action_toolbar_import_mocap()
 		ds_list_destroy(rigroots)
 		if (total = 0)
 		{
-			toast_new(e_toast.INFO, text_get("mocap/nocharacter"))
+			toast_new(e_toast.INFO, text_get("mocapnocharacter"))
 			return false
 		}
 		
 		// Pick and parse the file before touching the history
-		fn = file_dialog_open(text_get("filedialog/open/mocap"), "", "", text_get("filedialog/open/mocapcaption"))
+		fn = file_dialog_open(text_get("filedialogopenmocap") + " (*.bvh)|*.bvh", "", "", text_get("filedialogopenmocapcaption"))
 		if (fn = "" || !file_exists_lib(fn))
 			return false
 		
 		moc = mocap_read_bvh(fn)
 		if (moc = -1 || moc[? "frames"] <= 0)
 		{
-			toast_new(e_toast.NEGATIVE, text_get("mocap/readfailed"))
+			toast_new(e_toast.NEGATIVE, text_get("mocapreadfailed"))
 			return false
 		}
 		if (mocap_joints_map(moc) = -1)
 		{
-			toast_new(e_toast.NEGATIVE, text_get("mocap/noskeleton"))
+			toast_new(e_toast.NEGATIVE, text_get("mocapnoskeleton"))
 			return false
 		}
 		
@@ -168,7 +168,7 @@ function action_toolbar_import_mocap()
 		}
 		ds_list_destroy(rigroots)
 		
-		toast_new(e_toast.POSITIVE, text_get("mocap/imported", frames, count))
+		toast_new(e_toast.POSITIVE, text_get("mocapimported", frames, count))
 		return true
 	}
 }

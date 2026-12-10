@@ -2,37 +2,55 @@
 /// @arg filename
 /// @desc Parses a BVH motion capture file: the joint hierarchy (with
 /// end sites as zero-channel joints), the channel layout per joint and
-/// the MOTION block as flat frame-major channel data. Returns a ds_map
-/// with the arrays "name", "parent", "offx"/"offy"/"offz", "posch",
-/// "rotorder" and "chanstart" (all indexed by joint), plus "frames",
-/// "ftime", "motion", "totalch" and "joints". Returns -1 when the file
-/// cannot be read.
+/// the MOTION block as flat frame-major channel data. The file is read
+/// line by line and the tokens of each line are collected into one
+/// flat list, because splitting the whole file at once would be
+/// quadratic in the file size on large captures; the flat list keeps
+/// the token stream identical to a whole-file whitespace split, so
+/// keywords split across lines still work. Returns a ds_map with the
+/// arrays "name", "parent", "offx"/"offy"/"offz", "posch", "rotorder"
+/// and "chanstart" (all indexed by joint), plus "frames", "ftime",
+/// "motion", "totalch" and "joints". Returns -1 when the file cannot
+/// be read or has no channels.
 
 function mocap_read_bvh(fn)
 {
-	var str, toks, tokn, parts, n, i, t;
+	var f, line, parts, n, i, t;
+	var toks, tokn, nn;
 	var names, parents, offx, offy, offz, posch, rotorder, chanstart;
 	var j, jointsn, stack, stackd, chan_total, frames_hdr, ftime;
-	var motion, motionn, in_motion, cnt, c, ch, npos, rot, v;
+	var motion, motionn, in_motion, cnt, c, ch, npos, rot;
 	var frames, map;
 	
-	str = file_text_contents(fn)
-	if (str = "")
+	if (!file_exists_lib(fn))
 		return -1
 	
-	// Tokenize: any whitespace separates tokens
-	parts = string_split(string_replace_all(string_replace_all(string_replace_all(str, chr(13), " "), chr(10), " "), chr(9), " "), " ")
-	n = array_length(parts)
+	// Read through the temp file (external paths), line by line
+	file_delete_lib(temp_file)
+	file_copy_lib(fn, temp_file)
+	f = file_text_open_read(temp_file)
+	if (f <= -1)
+		return -1
+	
 	toks = array()
 	tokn = 0
-	for (i = 0; i < n; i++)
+	while (!file_text_eof(f))
 	{
-		if (string_length(parts[i]) > 0)
+		line = file_text_read_string(f)
+		file_text_readln(f)
+		parts = string_split(string_replace_all(string_replace_all(line, chr(13), " "), chr(9), " "), " ")
+		n = array_length(parts)
+		for (i = 0; i < n; i++)
 		{
-			toks[tokn] = parts[i]
-			tokn++
+			t = parts[i]
+			if (t != "")
+			{
+				toks[tokn] = t
+				tokn++
+			}
 		}
 	}
+	file_text_close(f)
 	
 	names = array()
 	parents = array()
@@ -53,17 +71,15 @@ function mocap_read_bvh(fn)
 	motionn = 0
 	in_motion = false
 	
+	nn = tokn
 	i = 0
-	while (i < tokn)
+	while (i < nn)
 	{
 		t = toks[i]
-		if (in_motion)
+		if (in_motion && mocap_is_number(t))
 		{
-			if (mocap_is_number(t))
-			{
-				motion[motionn] = real(t)
-				motionn++
-			}
+			motion[motionn] = real(t)
+			motionn++
 			i++
 			continue
 		}
@@ -73,6 +89,8 @@ function mocap_read_bvh(fn)
 		}
 		else if (t = "ROOT" || t = "JOINT")
 		{
+			if (i + 1 >= nn)
+				break
 			j = jointsn
 			names[j] = toks[i + 1]
 			if (stackd > 0)
@@ -88,7 +106,7 @@ function mocap_read_bvh(fn)
 			jointsn++
 			i += 2
 		}
-		else if (t = "End" && i + 1 < tokn && toks[i + 1] = "Site")
+		else if (t = "End" && i + 1 < nn && toks[i + 1] = "Site")
 		{
 			// End Site: a leaf marker, not an animatable joint
 			j = jointsn
@@ -108,6 +126,8 @@ function mocap_read_bvh(fn)
 		}
 		else if (t = "OFFSET" && j >= 0)
 		{
+			if (i + 3 >= nn)
+				break
 			offx[j] = real(toks[i + 1])
 			offy[j] = real(toks[i + 2])
 			offz[j] = real(toks[i + 3])
@@ -115,7 +135,11 @@ function mocap_read_bvh(fn)
 		}
 		else if (t = "CHANNELS" && j >= 0)
 		{
+			if (i + 1 >= nn)
+				break
 			cnt = real(toks[i + 1])
+			if (cnt < 0 || i + 2 + cnt > nn)
+				break
 			npos = 0
 			rot = ""
 			for (c = 0; c < cnt; c++)
@@ -133,7 +157,7 @@ function mocap_read_bvh(fn)
 		}
 		else if (t = "{")
 		{
-			// The brace stack: the joint it opens, or -1 for End Sites
+			// The brace stack: the joint it opens
 			stack[stackd] = j
 			stackd++
 			i++
@@ -146,19 +170,20 @@ function mocap_read_bvh(fn)
 		}
 		else if (t = "MOTION")
 		{
-			// The MOTION header consumes exactly two numbers
-			i++
-			if (i < tokn && toks[i] = "Frames:")
-			{
-				frames_hdr = real(toks[i + 1])
-				i += 2
-			}
-			if (i + 1 < tokn && toks[i] = "Frame" && toks[i + 1] = "Time:")
-			{
-				ftime = real(toks[i + 2])
-				i += 3
-			}
+			// The header lines follow: "Frames: n", "Frame Time: t"
 			in_motion = true
+			i++
+		}
+		else if (t = "Frames:" && i + 1 < nn)
+		{
+			frames_hdr = real(toks[i + 1])
+			i += 2
+		}
+		else if (t = "Frame" && i + 1 < nn && toks[i + 1] = "Time:")
+		{
+			if (i + 2 < nn)
+				ftime = real(toks[i + 2])
+			i += 3
 		}
 		else
 		{
