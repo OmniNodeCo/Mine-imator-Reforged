@@ -4,44 +4,6 @@ This repository carries mbanders' Mine-imator 2.0.2 Continuation Build forward
 under the Reforged identity. This changelog covers changes made on top of the
 Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
 
-## Reforged 1.1.13 (2026-10-26)
-
-### New features
-
-* **World generator: caves and a far richer terrain.** The generator's
-  worlds are no longer plain heightmaps - the same seed and settings
-  now produce:
-  * **Caves** - winding tunnel systems (two independent noise fields,
-    carved where both pass their threshold, Minecraft 1.18's
-    "spaghetti" recipe) plus deeper "cheese" caverns that grow with
-    depth, with occasional entrances breaking through the surface; a
-    new Caves toggle in the popup turns them off for flat building
-    worlds, and caves never carve into or under water (the water is a
-    static fill - no floating lakes)
-  * **A bedrock floor** with Minecraft's noisy 0 - 2 block edge, and
-    **sandstone** under beaches and the sea floor
-  * **Ore veins** - coal, iron, gold, redstone, lapis and diamond,
-    placed as random-walk veins like Minecraft's features, rarer and
-    deeper the more valuable they are (diamond only near the bottom)
-  * **Stone variety** - blobs of gravel, andesite, granite and diorite
-    through the stone layer
-  * **Snow caps with spruces** - the tallest terrain (with enough
-    relief above the water) gets a snow line, and trees on it grow as
-    spruce with conical leaf crowns instead of oak blobs
-  * Blocks the current texture pack does not know simply skip their
-    feature (ores, variants, snow, spruce, bedrock, sandstone), so the
-    generator keeps working with any pack
-
-### Fixes
-
-* **Nearby seeds generated near-identical worlds** (world generator).
-  The seed entered the generator's position hashes additively, so
-  seeds a few numbers apart (3 and 5, or 1 and -1) survived the
-  scrambling as nearly the same random streams and came out as
-  essentially the same world. The seed now runs through one extra LCG
-  step that decorrelates it. As a side effect, the same seed produces
-  a different layout than in previous versions.
-
 ## Reforged 1.1.15 (2026-12-09)
 
 ### New features
@@ -86,7 +48,23 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
     surface block), and each climate block is pack-gated - a texture
     pack without it falls back to the standard look
 
-### Fixes
+### Bug fixes
+
+* **Mocap import crashed the app the moment its file dialog opened.**
+  The dialog's language keys were written with slashes, but the language
+  system flattens slashed keys while loading - so every lookup fell back
+  to a "No text found" placeholder string, and one of those flowed into
+  the dialog's file-type filter, which must be a "Name|pattern" pair.
+  With the pattern half missing, opening the dialog read past the end of
+  the filter list and crashed the app. The lookups now use the flattened
+  keys, and the filter offers `*.bvh` files properly.
+
+* **Mocap import could freeze the app on large BVH files.** The parser
+  tokenized the entire file at once with front-deleting string splits,
+  which scales quadratically with the file size - a multi-megabyte capture
+  could hang the import for minutes. The file is now read and tokenized
+  line by line, so the parse stays proportional to the file size, while
+  still accepting keywords and values split across lines.
 
 * **Mushroom worlds lost their mushroom stems** (world generator). The
   palette build and write loops stopped one entry short, so the
@@ -139,9 +117,47 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   wheat and lantern skip individually on texture packs that do not
   know them, so villages keep working with any pack.
 
+## Reforged 1.1.13 (2026-10-26)
+
+### New features
+
+* **World generator: caves and a far richer terrain.** The generator's
+  worlds are no longer plain heightmaps - the same seed and settings
+  now produce:
+  * **Caves** - winding tunnel systems (two independent noise fields,
+    carved where both pass their threshold, Minecraft 1.18's
+    "spaghetti" recipe) plus deeper "cheese" caverns that grow with
+    depth, with occasional entrances breaking through the surface; a
+    new Caves toggle in the popup turns them off for flat building
+    worlds, and caves never carve into or under water (the water is a
+    static fill - no floating lakes)
+  * **A bedrock floor** with Minecraft's noisy 0 - 2 block edge, and
+    **sandstone** under beaches and the sea floor
+  * **Ore veins** - coal, iron, gold, redstone, lapis and diamond,
+    placed as random-walk veins like Minecraft's features, rarer and
+    deeper the more valuable they are (diamond only near the bottom)
+  * **Stone variety** - blobs of gravel, andesite, granite and diorite
+    through the stone layer
+  * **Snow caps with spruces** - the tallest terrain (with enough
+    relief above the water) gets a snow line, and trees on it grow as
+    spruce with conical leaf crowns instead of oak blobs
+  * Blocks the current texture pack does not know simply skip their
+    feature (ores, variants, snow, spruce, bedrock, sandstone), so the
+    generator keeps working with any pack
+
+### Bug fixes
+
+* **Nearby seeds generated near-identical worlds** (world generator).
+  The seed entered the generator's position hashes additively, so
+  seeds a few numbers apart (3 and 5, or 1 and -1) survived the
+  scrambling as nearly the same random streams and came out as
+  essentially the same world. The seed now runs through one extra LCG
+  step that decorrelates it. As a side effect, the same seed produces
+  a different layout than in previous versions.
+
 ## Reforged 1.1.12 (2026-10-19)
 
-### Fixes
+### Bug fixes
 
 * **Startup crash loop on low-end PCs.** The automatic performance
   detection (which runs once, silently, ~30 frames after the very first
@@ -168,7 +184,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
 
 ## Reforged 1.1.11 (2026-10-18)
 
-### Fixes
+### Bug fixes
 
 * **Ragdoll refused characters and mobs.** The ragdoll mode's rig check
   only accepted player characters and model rigs - mobs are their own
@@ -245,7 +261,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   Performance checker, World generator, Addons browser) - those
   features have shipped
 
-### Fixes
+### Bug fixes
 
 * **The world generator kept generating the same world.** The seed
   field only rolled a random seed while it was empty - and after the
@@ -257,7 +273,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
 
 ## Reforged 1.1.8 (2026-10-12)
 
-### Fixes
+### Bug fixes
 
 * **Import from world crashed instantly on opening a world.** The world
   importer read chunk and section data without any bounds checking in
@@ -319,7 +335,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   body, with a Flat rig option for custom rigs that keep every part
   under the root
 
-### Fixes
+### Bug fixes
 
 * **Ctrl+Z after a physics bake could crash the build (and destroy the
   wrong keyframes).** Undo used to search each timeline for the *first*
@@ -348,7 +364,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
 
 ## Reforged 1.1.6 (2026-10-04)
 
-### Fixes
+### Bug fixes
 
 * **Ragdoll now works on characters and mobs.** The 1.1.5 ragdoll read a
   rig's flat part list - a scenery-style structure - so on characters
@@ -386,7 +402,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   global pass over every literal language key used anywhere in the
   sources. The report regenerates from the code on every refresh
 
-### Fixes (found by the popup checker audit)
+### Bug fixes (found by the popup checker audit)
 
 * **Content center + Addons popups showed no title or BETA badge.** Both
   are custom popups, and the popup framework draws no caption for those
@@ -504,7 +520,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   documented in `Data/Addons/README.md` and an example addon
   (`frosty-night.miaddon`, a cold moonlit camera grade) ships with the app
 
-### Fixes
+### Bug fixes
 
 * **Asset packages: missing textures in generated Minecraft packages.** The
   asset pipeline only overlaid the authored rigs from its template, so
@@ -543,7 +559,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
 
 ## Reforged 1.0.9 (2026-09-28)
 
-### Fixes
+### Bug fixes
 
 * **Rig center layout: missing text and bottom-edge overflow.** The details
   pane, download buttons and the "And N more..." note rendered past the
@@ -576,7 +592,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   want. The rig library itself now downloads from this project's GitHub
   releases instead of a source branch
 
-### Fixes
+### Bug fixes
 
 * The rig center search field and its label overlapped the rig list,
   and the refresh button sat on top of the popup's close button
@@ -602,7 +618,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   notification -> download) without shipping a new build. Future releases
   publish the `versions.midata` feed next to the per-version asset files
 
-### Fixes
+### Bug fixes
 
 * When the default Minecraft asset version is missing (e.g. a development
   build without the release assets), the app now falls back to the newest
@@ -624,7 +640,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   screens. Every author, source and license is documented in
   `Rigs/CREDITS.md`, including a takedown policy for rig authors
 
-### Fixes
+### Bug fixes
 
 * The TV screen had its aspect scale squashed to 1.0 by a
   double-normalization in the rig generator, making the screen square and
@@ -648,7 +664,7 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
   into any project afterwards with File ▸ Import. Rigs are no longer
   imported automatically
 
-### Fixes
+### Bug fixes
 
 * Rig packs ship as proper Mine-imator object files: each download
   contains a `.miobject` (the importable object) plus its `.mimodel`
