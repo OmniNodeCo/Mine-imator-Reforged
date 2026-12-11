@@ -22,6 +22,18 @@ Available for Windows x64, Linux x64, and macOS x86_64.
 
 - **Mushroom worlds lost their mushroom stems** (world generator). The palette loops stopped one entry short, so giant mushrooms came out cap-less.
 
+**Getting BVH files**
+
+The import needs a `.bvh` file whose skeleton uses recognizable joint names (hips, spine, arms, legs). Three ways to get one:
+
+- **Mixamo (free, recommended).** Sign in at mixamo.com with a free Adobe ID - no character download needed. Pick any animation (walk, run, punch, dance, ...), click **Download**, set **Format: BVH** and **Skin: Without skin**. This is exactly the export the importer was validated against.
+- **Blender.** Already have the animation in another format? Import it into Blender, then File > Export > Motion capture (.bvh).
+- **Free mocap libraries.** Carnegie Mellon's motion capture database (BVH conversions available online) and similar collections. If a rig's joint names don't match anything the importer knows, it tells you the skeleton can't be used instead of guessing - nothing breaks, it just won't bake.
+
+Then: select the character(s) in the timeline, **File > Import motion capture**, pick the file, and scrub the result. Don't like it? One undo removes everything the import created.
+
+Multi-megabyte captures are fine, and 30 vs 60 fps doesn't matter - the motion is scaled to your project's tempo, so it keeps its real-world duration.
+
 **Known limitations**
 
 - The rig has one bend axis per limb: a captured forearm twist (pronation) or hand animation can't be represented - the importer bakes the limb direction and the elbow fold exactly and discards the rest.
