@@ -111,7 +111,7 @@ jobs:
         include:
           - { id: windows, os: windows-2025 }
           - { id: linux, os: ubuntu-24.04 }
-          - { id: macos, os: macos-26 }
+          - { id: macos, os: macos-26-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 360
     steps:
