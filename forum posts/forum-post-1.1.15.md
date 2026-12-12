@@ -27,6 +27,12 @@ Available for Windows x64, Linux x64, and macOS x86_64.
 The import needs a `.bvh` file whose skeleton uses recognizable joint names (hips, spine, arms, legs). Three ways to get one:
 
 - **Mixamo (free, recommended).** Sign in at mixamo.com with a free Adobe ID - no character download needed. Pick any animation (walk, run, punch, dance, ...), click **Download**, set **Format: BVH** and **Skin: Without skin**. This is exactly the export the importer was validated against.
+- **From your own video.** A converter ships with the source: `Tools/video_to_bvh.py` tracks the person in any clip (MediaPipe Pose, runs fully offline) and writes a BVH the import was validated against:
+  ```
+  pip install "mediapipe==0.10.*" opencv-python-headless
+  python3 Tools/video_to_bvh.py myclip.mp4
+  ```
+  Requires Python 3.9+. One person per clip (crop or trim to the one you want), and the motion imports in place - the pose is tracked relative to the person's hips, so walking across the scene shows as walking in place. Good light and a reasonably large figure pay off.
 - **Blender.** Already have the animation in another format? Import it into Blender, then File > Export > Motion capture (.bvh).
 - **Free mocap libraries.** Carnegie Mellon's motion capture database (BVH conversions available online) and similar collections. If a rig's joint names don't match anything the importer knows, it tells you the skeleton can't be used instead of guessing - nothing breaks, it just won't bake.
 

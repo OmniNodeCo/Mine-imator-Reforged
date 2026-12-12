@@ -779,6 +779,9 @@ def mat_approx(a, b, eps=1e-6):
 FIXTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "testdata")
 FIXTURE_TPOSE = os.path.join(FIXTURE_DIR, "tpose.bvh")
 FIXTURE_WALK = os.path.join(FIXTURE_DIR, "output.bvh")
+# Output of Tools/video_to_bvh.py run on a pedestrian video: validates
+# the video converter end-to-end through the real import math.
+FIXTURE_VIDEO = os.path.join(FIXTURE_DIR, "videowalk.bvh")
 
 ALL_PARTS = ("body", "head", "right_arm", "left_arm", "right_leg", "left_leg")
 
@@ -1134,6 +1137,69 @@ def test_real_bvh():
              max_upper, max_lower, max_twist))
 
 
+def test_video_bvh():
+    # BVH produced by Tools/video_to_bvh.py (MediaPipe Pose) from a
+    # pedestrian clip - untracked fixture, skip when absent. The whole
+    # import path must treat it like any other capture: map all joints
+    # and bake limb directions that point exactly the way the
+    # converted skeleton's limbs do.
+    if not os.path.exists(FIXTURE_VIDEO):
+        print("video-converter BVH not present (Tools/testdata): SKIPPED")
+        return
+    moc = parse_bvh(open(FIXTURE_VIDEO).read())
+    assert moc["joints"] == 27 and moc["totalch"] == 69, (moc["joints"], moc["totalch"])
+    mapj = joints_map(moc)
+    assert mapj != -1 and all(j >= 0 for j in mapj), mapj
+    frames, keys = apply(make_char(), moc)
+    assert frames == moc["frames"]
+    W0 = joint_world(moc, mapj[0], 0)
+    Xh0T = mat_transpose(mat_root_world(W0))
+    totalch = moc["totalch"]
+    max_upper = max_lower = 0.0
+    for frame in range(0, frames, 5):
+        base = frame * totalch
+        pos = round(frame * moc["ftime"] * 60.0)
+        for name, iup, ilo, invert in (
+                ("right_arm", 3, 4, True), ("left_arm", 5, 6, True),
+                ("right_leg", 7, 8, False), ("left_leg", 9, 10, False)):
+            Wj = joint_world(moc, mapj[iup], base)
+            Wl = joint_world(moc, mapj[ilo], base)
+            tip = child_joint(moc, mapj[ilo])
+            d1 = vec_normalize([Wl[9] - Wj[9], Wl[11] - Wj[11],
+                                Wl[10] - Wj[10]])
+            got = limb_world_direction(keys, name, pos)
+            want = mat_vec(Xh0T, d1)
+            max_upper = max(max_upper, math.degrees(math.acos(
+                max(-1.0, min(1.0, vec_dot(got, want))))))
+            if tip >= 0:
+                Wt = joint_world(moc, tip, base)
+                d2 = vec_normalize([Wt[9] - Wl[9], Wt[11] - Wl[11],
+                                    Wt[10] - Wl[10]])
+                want2 = mat_vec(Xh0T, d2)
+                chain = root_matrix(keys, pos)
+                if (keys["body"].get(pos) is not None
+                        and name not in ("right_leg", "left_leg")):
+                    chain = mat_mul(chain, part_matrix(keys, "body", pos))
+                naxis = mat_vec(mat_mul(chain, part_matrix(keys, name, pos)),
+                                [1.0, 0.0, 0.0])
+                dd = vec_dot(want2, naxis)
+                want2p = vec_normalize(
+                    [want2[i] - naxis[i] * dd for i in range(3)])
+                got2 = limb_world_direction(keys, name, pos, lower=True,
+                                            invert=invert)
+                max_lower = max(max_lower, math.degrees(math.acos(
+                    max(-1.0, min(1.0, vec_dot(got2, want2p))))))
+    assert max_upper < 0.5, max_upper
+    assert max_lower < 0.5, max_lower
+    # knees stay in the anatomical range for a walking clip
+    for name in ("right_leg", "left_leg"):
+        flexes = [keys[name][p]["bend_x"] for p in keys[name]]
+        assert min(flexes) > -12 and max(flexes) < 90, (name, min(flexes), max(flexes))
+    print("video-converted walk: %d frames, mapped 11/11, "
+          "limb directions exact (upper < %.2f deg, lower < %.2f deg): OK"
+          % (frames, max_upper, max_lower))
+
+
 def main():
     test_parse()
     test_rest_pose_zero_rotations()
@@ -1147,6 +1213,7 @@ def main():
     test_joints_map()
     test_missing_skeleton()
     test_real_bvh()
+    test_video_bvh()
     print("\nAll mocap reference tests passed.")
     return 0
 

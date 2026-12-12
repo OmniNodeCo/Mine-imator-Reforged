@@ -71,6 +71,9 @@ jobs:
       - name: Offline self-test (packaging round-trip + range logic)
         run: python3 Tools/fetch_minecraft_assets.py --self-test
 
+      - name: Mocap converter self-test (math + import round-trips)
+        run: python3 Tools/video_to_bvh.py --self-test
+
       - name: Live manifest check (resolves latest, downloads nothing)
         run: python3 Tools/fetch_minecraft_assets.py --latest --dry-run
 

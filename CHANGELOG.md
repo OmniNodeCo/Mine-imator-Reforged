@@ -34,6 +34,14 @@ Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
     cycle): the baked rotations rebuild the captured limb directions
     exactly, up to the rig's single bend axis per limb (a forearm's
     pronation cannot be represented and is discarded)
+  * **Motion capture from video**: `Tools/video_to_bvh.py` (in the
+    source tree) tracks a person in any video clip - fully offline,
+    via MediaPipe Pose - and writes a BVH for this import; the
+    converted motion goes through the same validation (joints map
+    11/11, baked limb directions match the tracked skeleton exactly).
+    Needs Python with `pip install "mediapipe==0.10.*"
+    opencv-python-headless`; one person per clip, and the motion is
+    captured relative to the person's hips, so it imports in place
 
 * **World generator: climate styles.** A new Climate row in the popup
   (Standard / Desert / Snowy / Mushroom), combining freely with the
