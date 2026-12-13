@@ -398,6 +398,8 @@
 	"mocap/": {
 		"nocharacter": "Select a character to import the motion capture onto",
 		"readfailed": "Could not read the motion capture file",
+
+			"videofailed": "Could not find a usable pose in the video (a person must be clearly visible)",
 		"noskeleton": "No usable skeleton found in the motion capture file",
 		"imported": "Imported %1 frames of motion capture onto %2 rig(s)"
 	},
@@ -434,6 +436,10 @@
 			"modelcaption": "Open model",
 			"mocap": "BVH motion capture files",
 			"mocapcaption": "Import motion capture",
+
+			"mocapvideo": "Video files",
+
+			"mocapvideocaption": "Import motion capture from video",
 			"render": "Mine-imator render settings",
 			"rendercaption": "Import render settings"
 		},
@@ -488,6 +494,8 @@
 			"import": "Import asset...",
 			"worldimport": "Import from world...",
 			"importmocap": "Import motion capture...",
+
+			"importmocapvideo": "Import motion capture from video...",
 			"generateworld": "Generate world...",
 			"contentcenter": "Content center...",
 			"installshaders": "Install shaders...",

@@ -15,6 +15,8 @@
 #include <algorithm>
 #include <cmath>
 
+#ifdef TFLITE_AVAILABLE
+
 namespace CppProject
 {
 	IntType mocap_video_convert(StringType file, StringType landmarkModel,
@@ -144,3 +146,19 @@ namespace CppProject
 		return map->id;
 	}
 }
+
+#else // !TFLITE_AVAILABLE
+
+namespace CppProject
+{
+	// Built without TensorFlow Lite: fail the call so the GML layer
+	// shows the regular import-failed toast
+	IntType mocap_video_convert(StringType, StringType, StringType, RealType,
+	                            RealType, RealType, RealType, RealType,
+	                            RealType)
+	{
+		return -1;
+	}
+}
+
+#endif

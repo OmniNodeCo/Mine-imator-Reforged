@@ -6,11 +6,14 @@
 /// driving the elbow and knee bends. Fully undoable: undo removes
 /// exactly the keyframes the import created and restores any keyframes
 /// it overwrote - the user's own keyframes are never touched.
+/// Videos are handled by action_toolbar_import_mocap_video; both
+/// share mocap_import_bake, and this script is the shared history
+/// action.
 
 function action_toolbar_import_mocap()
 {
-	var fn, moc, frames, count, total;
-	var hobj, rigroots, i, tl;
+	var fn, moc;
+	var rigroots, total;
 	
 	if (history_undo)
 	{
@@ -122,53 +125,6 @@ function action_toolbar_import_mocap()
 			return false
 		}
 		
-		hobj = history_set(action_toolbar_import_mocap)
-		
-		hobj.moc = moc
-		hobj.char_ids = array()
-		hobj.char_amount = 0
-		hobj.grp_kf = array()
-		hobj.grp_amount = 0
-		hobj.reuse_kf = array()
-		hobj.reuse_vi = array()
-		hobj.reuse_old = array()
-		hobj.reuse_amount = 0
-		hobj.tl_ids = array()
-		hobj.tl_amount = 0
-		
-		// Bake onto every selected rig
-		rigroots = ds_list_create()
-		with (obj_timeline)
-		{
-			if (selected)
-			{
-				if (type = e_tl_type.CHARACTER || type = e_tl_type.SPECIAL_BLOCK || type = e_tl_type.MODEL)
-				{
-					if (ds_list_find_index(rigroots, id) < 0)
-						ds_list_add(rigroots, id)
-				}
-				else if (type = e_tl_type.BODYPART && part_of != null
-					&& (part_of.type = e_tl_type.CHARACTER || part_of.type = e_tl_type.SPECIAL_BLOCK || part_of.type = e_tl_type.MODEL)
-					&& ds_list_find_index(rigroots, part_of) < 0)
-				{
-					ds_list_add(rigroots, part_of)
-				}
-			}
-		}
-		count = 0
-		frames = 0
-		for (i = 0; i < ds_list_size(rigroots); i++)
-		{
-			tl = rigroots[|i]
-			hobj.char_ids[hobj.char_amount] = save_id_get(tl)
-			hobj.char_amount++
-			frames = mocap_apply(tl, moc, hobj)
-			if (frames > 0)
-				count++
-		}
-		ds_list_destroy(rigroots)
-		
-		toast_new(e_toast.POSITIVE, text_get("mocapimported", frames, count))
-		return true
+		return mocap_import_bake(moc)
 	}
 }

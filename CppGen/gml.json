@@ -477,6 +477,7 @@
         "max": { "return": "intorreal", "varArgs": true },
         "merge_color": { "return": "int", "args": [ "int", "int", "real" ] },
         "min": { "return": "intorreal", "varArgs": true },
+        "mocap_video_convert": { "return": "int", "args": [ "string", "string", "string", "real", "real", "real", "real", "real", "real" ] },
         "mouse_check_button": { "return": "bool", "args": [ "int" ] },
         "mouse_clear": { "return": "bool", "args": [ "int" ] },
         "mouse_wheel_down": { "return": "bool", "args": [] },

@@ -225,6 +225,32 @@ set(LIBS ${LIBS} "${EXT_DIR}/libswresample.a")
 set(LIBS ${LIBS} "${EXT_DIR}/libswscale.a")
 set(LIBS ${LIBS} "${EXT_DIR}/libavutil.a")
 
+# TensorFlow Lite (in-app video-to-mocap conversion). TFLITE_ROOT must
+# contain the TensorFlow Lite headers (tensorflow/lite/...) and the
+# single merged archive built by the Setup scripts' TensorFlow action
+# (libtensorflow_lite_all.a / .lib - one archive so the static
+# libraries' circular dependencies resolve on every linker). Without
+# it the app still builds and runs; mocap_video_convert then fails
+# gracefully and the GML layer shows the regular import-failed toast.
+if (NOT DEFINED TFLITE_ROOT)
+	if (DEFINED ENV{TFLITE_ROOT})
+		set(TFLITE_ROOT "$ENV{TFLITE_ROOT}")
+	else()
+		set(TFLITE_ROOT "${DEV_DIR}/TensorFlow/deploy")
+	endif()
+endif()
+if (EXISTS "${TFLITE_ROOT}/tensorflow/lite/core/c/c_api.h")
+	add_definitions(-DTFLITE_AVAILABLE)
+	set(INCLUDE_DIRS ${INCLUDE_DIRS} "${TFLITE_ROOT}")
+	if (WIN32)
+		set(LIBS ${LIBS} "${TFLITE_ROOT}/libtensorflow_lite_all.lib")
+	else()
+		set(LIBS ${LIBS} "${TFLITE_ROOT}/libtensorflow_lite_all.a")
+	endif()
+else()
+	message("TensorFlow Lite not found at ${TFLITE_ROOT} - the video motion capture import will be disabled")
+endif()
+
 if(UNIX AND NOT APPLE) # Linux only (Win64 links libx264.lib, Mac has its own libx264.a)
 	# Static x264 matching the API the precompiled libavcodec was built against
 	# (x264_encoder_open_155); system libx264 (API 164+) cannot satisfy it.
@@ -236,6 +262,11 @@ endif()
 
 # Add C++ sources
 file(GLOB_RECURSE SRCS RELATIVE "${CMAKE_SOURCE_DIR}" "*.cpp" "*.hpp")
+if (NOT EXISTS "${TFLITE_ROOT}/tensorflow/lite/core/c/c_api.h")
+	# The tracking core hard-includes the TensorFlow Lite C API; the
+	# GML bridge stays compiled and fails the call gracefully
+	list(FILTER SRCS EXCLUDE REGEX "Gml/MocapVideoCore\\.(cpp|hpp)$")
+endif()
 source_group(TREE "${CMAKE_SOURCE_DIR}" PREFIX ${PROJECT_NAME} FILES ${SRCS})
 qt5_add_resources(SRCS ${QT_INDEX_FILE})
 
