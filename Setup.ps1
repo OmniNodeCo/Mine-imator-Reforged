@@ -420,6 +420,9 @@ function Build-TensorFlow {
 
     $tensorflowRoot = Join-Path $devDirectory "TensorFlow"
     New-Item -ItemType Directory -Path $tensorflowRoot -Force | Out-Null
+    # Large downloads: suppress the progress bar (it makes Invoke-WebRequest
+    # an order of magnitude slower)
+    $ProgressPreference = "SilentlyContinue"
 
     # Source: the full TensorFlow tree (the lite CMakeLists includes
     # tensorflow/core and compiler/mlir pieces)
@@ -458,10 +461,14 @@ function Build-TensorFlow {
         if (-not (Test-Path -LiteralPath $destination -PathType Container)) {
             $archive = Join-Path $tensorflowRoot "$($override.Dir).tar.gz"
             Invoke-WebRequest -Uri $override.Url -OutFile $archive
-            New-Item -ItemType Directory -Path $destination -Force | Out-Null
-            Push-Location -LiteralPath $destination
+            # cmake -E tar has no --strip-components: extract into a scratch
+            # directory, then move the tarball's single top-level folder to
+            # the override's final name
+            $extractDirectory = Join-Path $tensorflowRoot "$($override.Dir).extract"
+            New-Item -ItemType Directory -Path $extractDirectory -Force | Out-Null
+            Push-Location -LiteralPath $extractDirectory
             try {
-                & $cmake -E tar xf $archive --strip-components=1
+                & $cmake -E tar xf $archive
                 $extractionExitCode = $LASTEXITCODE
             }
             finally {
@@ -470,6 +477,13 @@ function Build-TensorFlow {
             if ($extractionExitCode -ne 0) {
                 throw "Extraction of $($override.Dir) failed with exit code $extractionExitCode."
             }
+            $innerDirectory = Get-ChildItem -LiteralPath $extractDirectory -Directory |
+                Select-Object -First 1
+            if (-not $innerDirectory) {
+                throw "The $($override.Dir) archive contains no directory."
+            }
+            Move-Item -LiteralPath $innerDirectory.FullName -Destination $destination
+            Remove-Item -LiteralPath $extractDirectory -Recurse -Force
             Remove-Item -LiteralPath $archive
         }
     }
@@ -488,6 +502,9 @@ function Build-TensorFlow {
 
     Write-Host "Building TensorFlow Lite v$tensorflowVersion (about 15 minutes)"
     Remove-BuildDirectory -Path $tensorflowBuildDirectory
+    $eigenSource = Join-Path $tensorflowRoot "eigen-src"
+    $fft2dSource = Join-Path $tensorflowRoot "fft2d-src"
+    $neon2sseSource = Join-Path $tensorflowRoot "neon2sse-src"
     & $cmake `
         -S (Join-Path $tensorflowDirectory "tensorflow\lite") `
         -B $tensorflowBuildDirectory `
@@ -498,10 +515,10 @@ function Build-TensorFlow {
         -DTFLITE_ENABLE_GPU=OFF `
         -DCMAKE_C_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
         -DCMAKE_CXX_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
-        -DFETCHCONTENT_SOURCE_DIR_EIGEN=(Join-Path $tensorflowRoot "eigen-src") `
-        -DFETCHCONTENT_SOURCE_DIR_FFT2D=(Join-Path $tensorflowRoot "fft2d-src") `
-        -DFETCHCONTENT_SOURCE_DIR_NEON2SSE=(Join-Path $tensorflowRoot "neon2sse-src") `
-        -DFETCHCONTENT_SOURCE_DIR_ML_DTYPES=$mlDtypesSource
+        "-DFETCHCONTENT_SOURCE_DIR_EIGEN=$eigenSource" `
+        "-DFETCHCONTENT_SOURCE_DIR_FFT2D=$fft2dSource" `
+        "-DFETCHCONTENT_SOURCE_DIR_NEON2SSE=$neon2sseSource" `
+        "-DFETCHCONTENT_SOURCE_DIR_ML_DTYPES=$mlDtypesSource"
     if ($LASTEXITCODE -ne 0) {
         throw "TensorFlow Lite generation failed."
     }

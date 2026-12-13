@@ -147,36 +147,74 @@ runs:
       shell: pwsh
       env:
         SETUP_NON_INTERACTIVE: '1'
-      run: ./Setup.ps1 Qt
+      run: |
+        try {
+            ./Setup.ps1 Qt
+            if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 exited with code $LASTEXITCODE." }
+        }
+        catch {
+            $message = ($_.Exception.Message -replace "\r?\n", " ")
+            Write-Host "::error::Setup.ps1 Qt (Windows) failed: $message"
+            exit 1
+        }
 
     - name: Build dependencies + Qt (Linux)
       if: inputs.platform == 'linux'
       shell: bash
       env:
         SETUP_NON_INTERACTIVE: '1'
-      run: ./Setup.sh Qt
+      run: |
+        set -o pipefail
+        if ! ./Setup.sh Qt 2>&1 | tee /tmp/setup-qt.log; then
+          echo "::error::Setup.sh Qt (Linux) failed: $(tail -n 4 /tmp/setup-qt.log | tr '\n' ' ' | cut -c1-600)"
+          exit 1
+        fi
 
     - name: Build dependencies + Qt (macOS x86_64)
       if: inputs.platform == 'macos'
       shell: bash
       env:
         SETUP_NON_INTERACTIVE: '1'
-      run: ./Setup.sh Qt x86_64
+      run: |
+        set -o pipefail
+        if ! ./Setup.sh Qt x86_64 2>&1 | tee /tmp/setup-qt.log; then
+          echo "::error::Setup.sh Qt (macOS) failed: $(tail -n 4 /tmp/setup-qt.log | tr '\n' ' ' | cut -c1-600)"
+          exit 1
+        fi
 
     - name: Release build (Windows)
       if: inputs.platform == 'windows'
       shell: pwsh
-      run: ./Setup.ps1 Release
+      run: |
+        try {
+            ./Setup.ps1 Release
+            if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 exited with code $LASTEXITCODE." }
+        }
+        catch {
+            $message = ($_.Exception.Message -replace "\r?\n", " ")
+            Write-Host "::error::Setup.ps1 Release (Windows) failed: $message"
+            exit 1
+        }
 
     - name: Release build (Linux)
       if: inputs.platform == 'linux'
       shell: bash
-      run: ./Setup.sh Release
+      run: |
+        set -o pipefail
+        if ! ./Setup.sh Release 2>&1 | tee /tmp/setup-release.log; then
+          echo "::error::Setup.sh Release (Linux) failed: $(tail -n 4 /tmp/setup-release.log | tr '\n' ' ' | cut -c1-600)"
+          exit 1
+        fi
 
     - name: Release build (macOS x86_64)
       if: inputs.platform == 'macos'
       shell: bash
-      run: ./Setup.sh Release x86_64
+      run: |
+        set -o pipefail
+        if ! ./Setup.sh Release x86_64 2>&1 | tee /tmp/setup-release.log; then
+          echo "::error::Setup.sh Release (macOS) failed: $(tail -n 4 /tmp/setup-release.log | tr '\n' ' ' | cut -c1-600)"
+          exit 1
+        fi
 
     # Run the freshly built app once (on a copy of the install folder, so the
     # packaged zip stays pristine) and dump its log. A healthy run reaches the
