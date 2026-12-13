@@ -407,6 +407,10 @@ function Build-OpenSSL {
 }
 
 function Build-TensorFlow {
+    if ($architectureKey -ne "x64") {
+        throw "The TensorFlow Lite build is only validated for x64."
+    }
+
     $combinedLibrary = Join-Path $tensorflowDeployDirectory "libtensorflow_lite_all.lib"
 
     if (Test-Path -LiteralPath $combinedLibrary -PathType Leaf) {
@@ -537,7 +541,8 @@ function Build-TensorFlow {
     Require-Command -Name "lib.exe"
 
     $responseFile = Join-Path $tensorflowRoot "libmerge.rsp"
-    $lines = @("/OUT:`"$combinedLibrary`"") + $libraries | ForEach-Object { "`"$($_.FullName)`"" }
+    $lines = @(("/OUT:`"" + $combinedLibrary + "`""))
+    $lines += $libraries | ForEach-Object { "`"" + $_.FullName + "`"" }
     Set-Content -LiteralPath $responseFile -Value $lines
     & lib.exe "@$responseFile"
     if ($LASTEXITCODE -ne 0) {
