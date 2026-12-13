@@ -19,6 +19,11 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Resolve TensorFlow Lite cache key
+      shell: bash
+      run: |
+        echo "TFLITE_RECIPE=${{ hashFiles('Setup.sh', 'Setup.ps1') }}" >> "$GITHUB_ENV"
+
     - name: Resolve artifact name
       id: names
       shell: bash
@@ -51,6 +56,13 @@ runs:
           C:/Dev/Qt/5.15.19/qt5
         key: qt-windows-x64-v1-${{ hashFiles('Setup.ps1', 'WinUtils.ps1') }}
         restore-keys: qt-windows-x64-v1-
+
+    - name: Cache TensorFlow Lite (Windows)
+      if: inputs.platform == 'windows'
+      uses: actions/cache@v4
+      with:
+        path: C:/Dev/TensorFlow/deploy
+        key: tflite-windows-x64-v1-${{ env.TFLITE_RECIPE }}
 
     - name: Set up Linux build environment
       if: inputs.platform == 'linux'
@@ -93,6 +105,13 @@ runs:
         key: qt-linux-x64-v1-${{ hashFiles('Setup.sh') }}
         restore-keys: qt-linux-x64-v1-
 
+    - name: Cache TensorFlow Lite (Linux)
+      if: inputs.platform == 'linux'
+      uses: actions/cache@v4
+      with:
+        path: ~/Dev/TensorFlow/deploy
+        key: tflite-linux-x64-v1-${{ env.TFLITE_RECIPE }}
+
     - name: Set up macOS build environment
       if: inputs.platform == 'macos'
       shell: bash
@@ -115,6 +134,13 @@ runs:
           ~/Dev/Qt/5.15.19/qt5
         key: qt-macos-x86_64-v1-${{ hashFiles('Setup.sh') }}
         restore-keys: qt-macos-x86_64-v1-
+
+    - name: Cache TensorFlow Lite (macOS)
+      if: inputs.platform == 'macos'
+      uses: actions/cache@v4
+      with:
+        path: ~/Dev/TensorFlow/deploy
+        key: tflite-macos-x86_64-v1-${{ env.TFLITE_RECIPE }}
 
     - name: Build dependencies + Qt (Windows)
       if: inputs.platform == 'windows'

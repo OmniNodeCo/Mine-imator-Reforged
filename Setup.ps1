@@ -1,5 +1,5 @@
-# Usage: ./Setup.ps1 [Qt|OpenSSL|FFmpeg|FreeType|Libzip|OpenAL|VisualStudio|CppGen|Release] [x64|x86]
-#   Qt|OpenSSL|FFmpeg|FreeType|Libzip|OpenAL:
+# Usage: ./Setup.ps1 [Qt|OpenSSL|FFmpeg|FreeType|Libzip|OpenAL|TensorFlow|VisualStudio|CppGen|Release] [x64|x86]
+#   Qt|OpenSSL|FFmpeg|FreeType|Libzip|OpenAL|TensorFlow:
 #       Unzips external library sources into DEV_DIR (the libraries themselves
 #       are precompiled in CppProject/External); Qt and OpenSSL are built
 #   VisualStudio:
@@ -32,9 +32,9 @@ if (-not $env:DEV_DIR) {
 }
 
 $actionKey = $Action.ToLowerInvariant()
-$validActions = @("qt", "openssl", "ffmpeg", "freetype", "libzip", "openal", "visualstudio", "cppgen", "release")
+$validActions = @("qt", "openssl", "ffmpeg", "freetype", "libzip", "openal", "tensorflow", "visualstudio", "cppgen", "release")
 if ($actionKey -notin $validActions) {
-    throw "Unknown action '$Action'. Use Qt, OpenSSL, FFmpeg, FreeType, Libzip, OpenAL, VisualStudio, CppGen or Release."
+    throw "Unknown action '$Action'. Use Qt, OpenSSL, FFmpeg, FreeType, Libzip, OpenAL, TensorFlow, VisualStudio, CppGen or Release."
 }
 
 $architectureKey = $Architecture.ToLowerInvariant()
@@ -74,6 +74,7 @@ $freetypeVersion = "2.9.1"
 $openAlVersion = "1.22.0"
 $openSslVersion = "3.0.21"
 $jomVersion = "1.1.7"
+$tensorflowVersion = "2.19.0"
 
 $devDirectory = [System.IO.Path]::GetFullPath($env:DEV_DIR)
 if (-not (Test-Path -LiteralPath $devDirectory -PathType Container)) {
@@ -86,6 +87,9 @@ $qtInstallDirectory = Join-Path $qtDirectory "install"
 $jomExecutable = Join-Path $devDirectory "Jom\jom.exe"
 $jomArchiveName = "jom_$($jomVersion.Replace('.', '_')).zip"
 $jomArchive = Join-Path $externalDirectory $jomArchiveName
+$tensorflowDirectory = Join-Path $devDirectory "TensorFlow\tensorflow-$tensorflowVersion"
+$tensorflowBuildDirectory = Join-Path $devDirectory "TensorFlow\build"
+$tensorflowDeployDirectory = Join-Path $devDirectory "TensorFlow\deploy"
 
 . (Join-Path $PSScriptRoot "WinUtils.ps1")
 
@@ -216,7 +220,7 @@ function Remove-BuildDirectory {
     param([Parameter(Mandatory = $true)][string] $Path)
 
     $resolvedPath = [System.IO.Path]::GetFullPath($Path)
-    $isUnderKnownLibrary = @("Qt", "OpenSSL", "FFmpeg", "FreeType", "Libzip", "OpenAL") |
+    $isUnderKnownLibrary = @("Qt", "OpenSSL", "FFmpeg", "FreeType", "Libzip", "OpenAL", "TensorFlow") |
         ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $devDirectory $_)) } |
         Where-Object {
             $resolvedPath.StartsWith(
@@ -402,6 +406,149 @@ function Build-OpenSSL {
         -Description "Installed OpenSSL headers"
 }
 
+function Build-TensorFlow {
+    $combinedLibrary = Join-Path $tensorflowDeployDirectory "libtensorflow_lite_all.lib"
+
+    if (Test-Path -LiteralPath $combinedLibrary -PathType Leaf) {
+        Write-Host "TensorFlow Lite deploy already exists at $tensorflowDeployDirectory; reusing it."
+        return
+    }
+
+    $tensorflowRoot = Join-Path $devDirectory "TensorFlow"
+    New-Item -ItemType Directory -Path $tensorflowRoot -Force | Out-Null
+
+    # Source: the full TensorFlow tree (the lite CMakeLists includes
+    # tensorflow/core and compiler/mlir pieces)
+    if (-not (Test-Path -LiteralPath (Join-Path $tensorflowDirectory "tensorflow\lite\CMakeLists.txt") -PathType Leaf)) {
+        Write-Host "Downloading TensorFlow v$tensorflowVersion"
+        $archive = Join-Path $tensorflowRoot "tensorflow.tar.gz"
+        Invoke-WebRequest `
+            -Uri "https://codeload.github.com/tensorflow/tensorflow/tar.gz/refs/tags/v$tensorflowVersion" `
+            -OutFile $archive
+        Push-Location -LiteralPath $tensorflowRoot
+        try {
+            & $cmake -E tar xf $archive
+            $extractionExitCode = $LASTEXITCODE
+        }
+        finally {
+            Pop-Location
+        }
+        if ($extractionExitCode -ne 0) {
+            throw "TensorFlow source extraction failed with exit code $extractionExitCode."
+        }
+        Remove-Item -LiteralPath $archive
+    }
+    Require-File `
+        -Path (Join-Path $tensorflowDirectory "tensorflow\lite\CMakeLists.txt") `
+        -Description "TensorFlow source"
+
+    # FetchContent overrides, pinned to the versions the archive build
+    # was validated with
+    $overrideSources = @(
+        @{ Dir = "eigen-src";       Url = "https://codeload.github.com/eigen-mirror/eigen/tar.gz/refs/tags/3.4.0" },
+        @{ Dir = "fft2d-src";       Url = "https://codeload.github.com/petewarden/OouraFFT/tar.gz/refs/tags/v1.0" },
+        @{ Dir = "neon2sse-src";    Url = "https://codeload.github.com/intel/ARM_NEON_2_x86_SSE/tar.gz/a15b489e1222b2087007546b4912e21293ea86ff" }
+    )
+    foreach ($override in $overrideSources) {
+        $destination = Join-Path $tensorflowRoot $override.Dir
+        if (-not (Test-Path -LiteralPath $destination -PathType Container)) {
+            $archive = Join-Path $tensorflowRoot "$($override.Dir).tar.gz"
+            Invoke-WebRequest -Uri $override.Url -OutFile $archive
+            New-Item -ItemType Directory -Path $destination -Force | Out-Null
+            Push-Location -LiteralPath $destination
+            try {
+                & $cmake -E tar xf $archive --strip-components=1
+                $extractionExitCode = $LASTEXITCODE
+            }
+            finally {
+                Pop-Location
+            }
+            if ($extractionExitCode -ne 0) {
+                throw "Extraction of $($override.Dir) failed with exit code $extractionExitCode."
+            }
+            Remove-Item -LiteralPath $archive
+        }
+    }
+    $mlDtypesSource = Join-Path $tensorflowRoot "ml_dtypes-src"
+    if (-not (Test-Path -LiteralPath $mlDtypesSource -PathType Container)) {
+        Require-Command -Name "git.exe"
+        & git clone -q https://github.com/jax-ml/ml_dtypes $mlDtypesSource
+        if ($LASTEXITCODE -ne 0) {
+            throw "Cloning ml_dtypes failed with exit code $LASTEXITCODE."
+        }
+        & git -C $mlDtypesSource checkout -q 00d98cd92ade342fef589c0470379abb27baebe9
+        if ($LASTEXITCODE -ne 0) {
+            throw "Checking out the pinned ml_dtypes revision failed with exit code $LASTEXITCODE."
+        }
+    }
+
+    Write-Host "Building TensorFlow Lite v$tensorflowVersion (about 15 minutes)"
+    Remove-BuildDirectory -Path $tensorflowBuildDirectory
+    & $cmake `
+        -S (Join-Path $tensorflowDirectory "tensorflow\lite") `
+        -B $tensorflowBuildDirectory `
+        -G $cmakeGenerator -A $cmakeArchitecture `
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 `
+        -DTFLITE_ENABLE_XNNPACK=ON `
+        -DTFLITE_ENABLE_NNAPI=OFF `
+        -DTFLITE_ENABLE_GPU=OFF `
+        -DCMAKE_C_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
+        -DCMAKE_CXX_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
+        -DFETCHCONTENT_SOURCE_DIR_EIGEN=(Join-Path $tensorflowRoot "eigen-src") `
+        -DFETCHCONTENT_SOURCE_DIR_FFT2D=(Join-Path $tensorflowRoot "fft2d-src") `
+        -DFETCHCONTENT_SOURCE_DIR_NEON2SSE=(Join-Path $tensorflowRoot "neon2sse-src") `
+        -DFETCHCONTENT_SOURCE_DIR_ML_DTYPES=$mlDtypesSource
+    if ($LASTEXITCODE -ne 0) {
+        throw "TensorFlow Lite generation failed."
+    }
+    & $cmake --build $tensorflowBuildDirectory --parallel $jobs --config Release
+    if ($LASTEXITCODE -ne 0) {
+        throw "TensorFlow Lite build failed."
+    }
+
+    # Deploy: the headers the app includes (the C API tree) + every
+    # archive the link needs, merged into ONE archive so the static
+    # libraries' circular dependencies (ruy/abseil/cpuinfo) resolve
+    # with any linker
+    Write-Host "Deploying TensorFlow Lite to $tensorflowDeployDirectory"
+    Remove-BuildDirectory -Path $tensorflowDeployDirectory
+    $deployLite = Join-Path $tensorflowDeployDirectory "tensorflow\lite"
+    New-Item -ItemType Directory -Path $deployLite -Force | Out-Null
+    Copy-Item `
+        -Path (Join-Path $tensorflowDirectory "tensorflow\lite\*") `
+        -Destination $deployLite -Recurse -Force
+    Copy-Item -Path (Join-Path $tensorflowDirectory "LICENSE") -Destination $tensorflowDeployDirectory
+
+    # The multi-config build puts every archive under Release\; skip the
+    # duplicates (fft2d variants share symbols) and the unused sets
+    # (protobuf, microkernels-all - the app links microkernels-prod)
+    $excluded = @("*protobuf*", "*fft2d_fft4f2d*", "*fft2d_fftsg2d*", "*fft2d_fftsg3d*", "*fft2d_shrtdct*", "*microkernels-all*")
+    $libraries = Get-ChildItem -LiteralPath $tensorflowBuildDirectory -Recurse -Filter "*.lib" |
+        Where-Object {
+            $relative = $_.FullName.Substring($tensorflowBuildDirectory.Length + 1)
+            $relative -match '\\Release\\' -and
+            -not ($excluded | Where-Object { $relative -like $_ })
+        }
+    if (-not $libraries) {
+        throw "No TensorFlow Lite archives were found under $tensorflowBuildDirectory."
+    }
+
+    Import-VisualStudioEnvironment -TargetArchitecture $architectureKey
+    Require-Command -Name "lib.exe"
+
+    $responseFile = Join-Path $tensorflowRoot "libmerge.rsp"
+    $lines = @("/OUT:`"$combinedLibrary`"") + $libraries | ForEach-Object { "`"$($_.FullName)`"" }
+    Set-Content -LiteralPath $responseFile -Value $lines
+    & lib.exe "@$responseFile"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Merging the TensorFlow Lite archives failed with exit code $LASTEXITCODE."
+    }
+    Remove-Item -LiteralPath $responseFile
+    Require-File -Path $combinedLibrary -Description "merged TensorFlow Lite archive"
+
+    Write-Host "TensorFlow Lite deployed: $combinedLibrary"
+}
+
 function Build-Qt {
     Ensure-Jom
     Import-VisualStudioEnvironment -TargetArchitecture $architectureKey
@@ -534,6 +681,9 @@ switch ($actionKey) {
     "openal" {
         Ensure-SourceArchive "OpenAL"
     }
+    "tensorflow" {
+        Build-TensorFlow
+    }
     "visualstudio" {
         Ensure-GeneratedSources
         Ensure-SourceArchive "FFmpeg" "FreeType" "OpenAL" "Libzip"
@@ -562,6 +712,7 @@ switch ($actionKey) {
         Ensure-GeneratedSources
         Ensure-SourceArchive "FFmpeg" "FreeType" "OpenAL" "Libzip"
         Copy-DevHeaders
+        Build-TensorFlow
         & $cmake `
             -S $cppProjectDirectory -B $buildReleaseDirectory `
             -G $cmakeGenerator -A $cmakeArchitecture

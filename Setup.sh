@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Usage: ./Setup.sh [Qt|FFmpeg|FreeType|Libzip|OpenAL|Xcode|CppGen|Release] [x86_64|arm64]
-#   Qt|FFmpeg|FreeType|Libzip|OpenAL:
+# Usage: ./Setup.sh [Qt|FFmpeg|FreeType|Libzip|OpenAL|TensorFlow|Xcode|CppGen|Release] [x86_64|arm64]
+#   Qt|FFmpeg|FreeType|Libzip|OpenAL|TensorFlow:
 #       Unzips the external library sources into DEV_DIR (the libraries
 #       themselves are precompiled in CppProject/External), then builds Qt
 #   Xcode:
@@ -31,9 +31,9 @@ fi
 action="${1:-Qt}" # Qt is the default action
 action_key=$(printf '%s' "$action" | tr '[:upper:]' '[:lower:]')
 case "$action_key" in
-    qt|ffmpeg|freetype|libzip|openal|xcode|cppgen|release) ;;
+    qt|ffmpeg|freetype|libzip|openal|tensorflow|xcode|cppgen|release) ;;
     *)
-        echo "Unknown action '$action'. Use Qt, FFmpeg, FreeType, Libzip, OpenAL, Xcode, CppGen or Release." >&2
+        echo "Unknown action '$action'. Use Qt, FFmpeg, FreeType, Libzip, OpenAL, TensorFlow, Xcode, CppGen or Release." >&2
         exit 1
         ;;
 esac
@@ -87,6 +87,7 @@ ffmpeg_version="5.0"
 libzip_version="1.9.2"
 freetype_version="2.9.1"
 openal_version="1.22.0"
+tensorflow_version="2.19.0"
 
 mkdir -p "$DEV_DIR"
 dev_directory=$(cd "$DEV_DIR" && pwd -P)
@@ -98,6 +99,9 @@ ffmpeg_directory="$dev_directory/FFmpeg/ffmpeg-$ffmpeg_version"
 libzip_directory="$dev_directory/Libzip/libzip-$libzip_version"
 freetype_directory="$dev_directory/FreeType/freetype-$freetype_version"
 openal_directory="$dev_directory/OpenAL/openal-soft-$openal_version"
+tensorflow_directory="$dev_directory/TensorFlow/tensorflow-$tensorflow_version"
+tensorflow_build_directory="$dev_directory/TensorFlow/build"
+tensorflow_deploy_directory="$dev_directory/TensorFlow/deploy"
 
 require_command() {
     if ! command -v "$1" >/dev/null 2>&1; then
@@ -228,7 +232,8 @@ remove_build_directory() {
         "$dev_directory/FFmpeg/"*|\
         "$dev_directory/FreeType/"*|\
         "$dev_directory/Libzip/"*|\
-        "$dev_directory/OpenAL/"*) ;;
+        "$dev_directory/OpenAL/"*|\
+        "$dev_directory/TensorFlow/"*) ;;
         *)
             echo "Refusing to remove unexpected build directory: $build_directory" >&2
             exit 1
@@ -251,6 +256,129 @@ copy_dev_headers() {
         cp -f "$external_directory/zipconf.h" "$libzip_directory/lib/zipconf.h"
     fi
     echo "Placed avconfig.h and zipconf.h into the dependency sources"
+}
+
+build_tflite() {
+    for required_command in curl tar cmake; do
+        require_command "$required_command"
+    done
+
+    if [ -f "$tensorflow_deploy_directory/libtensorflow_lite_all.a" ]; then
+        echo "TensorFlow Lite deploy already exists at $tensorflow_deploy_directory; reusing it."
+        return
+    fi
+
+    # Source: the full TensorFlow tree (the lite CMakeLists includes
+    # tensorflow/core and compiler/mlir pieces)
+    if [ ! -d "$tensorflow_directory" ]; then
+        echo "Downloading TensorFlow v$tensorflow_version"
+        mkdir -p "$dev_directory/TensorFlow"
+        curl -sL -o "$dev_directory/TensorFlow/tensorflow.tar.gz" \
+            "https://codeload.github.com/tensorflow/tensorflow/tar.gz/refs/tags/v$tensorflow_version"
+        tar -xzf "$dev_directory/TensorFlow/tensorflow.tar.gz" -C "$dev_directory/TensorFlow"
+        rm -f "$dev_directory/TensorFlow/tensorflow.tar.gz"
+    fi
+    require_file "$tensorflow_directory/tensorflow/lite/CMakeLists.txt" "TensorFlow source"
+
+    # FetchContent overrides, pinned to the versions the archive build
+    # was validated with (and fetched from GitHub, which is reachable
+    # everywhere the Setup scripts run)
+    if [ ! -d "$dev_directory/TensorFlow/eigen-src" ]; then
+        curl -sL -o "$dev_directory/TensorFlow/eigen.tar.gz" \
+            "https://codeload.github.com/eigen-mirror/eigen/tar.gz/refs/tags/3.4.0"
+        mkdir -p "$dev_directory/TensorFlow/eigen-src"
+        tar -xzf "$dev_directory/TensorFlow/eigen.tar.gz" -C "$dev_directory/TensorFlow/eigen-src" --strip-components=1
+        rm -f "$dev_directory/TensorFlow/eigen.tar.gz"
+    fi
+    if [ ! -d "$dev_directory/TensorFlow/fft2d-src" ]; then
+        curl -sL -o "$dev_directory/TensorFlow/fft2d.tar.gz" \
+            "https://codeload.github.com/petewarden/OouraFFT/tar.gz/refs/tags/v1.0"
+        mkdir -p "$dev_directory/TensorFlow/fft2d-src"
+        tar -xzf "$dev_directory/TensorFlow/fft2d.tar.gz" -C "$dev_directory/TensorFlow/fft2d-src" --strip-components=1
+        rm -f "$dev_directory/TensorFlow/fft2d.tar.gz"
+    fi
+    if [ ! -d "$dev_directory/TensorFlow/neon2sse-src" ]; then
+        curl -sL -o "$dev_directory/TensorFlow/neon2sse.tar.gz" \
+            "https://codeload.github.com/intel/ARM_NEON_2_x86_SSE/tar.gz/a15b489e1222b2087007546b4912e21293ea86ff"
+        mkdir -p "$dev_directory/TensorFlow/neon2sse-src"
+        tar -xzf "$dev_directory/TensorFlow/neon2sse.tar.gz" -C "$dev_directory/TensorFlow/neon2sse-src" --strip-components=1
+        rm -f "$dev_directory/TensorFlow/neon2sse.tar.gz"
+    fi
+    if [ ! -d "$dev_directory/TensorFlow/ml_dtypes-src" ]; then
+        require_command git
+        git clone -q https://github.com/jax-ml/ml_dtypes "$dev_directory/TensorFlow/ml_dtypes-src"
+        (cd "$dev_directory/TensorFlow/ml_dtypes-src" && \
+            git checkout -q 00d98cd92ade342fef589c0470379abb27baebe9)
+    fi
+
+    echo "Building TensorFlow Lite v$tensorflow_version (about 15 minutes)"
+    rm -rf -- "$tensorflow_build_directory"
+    set -- \
+        -S "$tensorflow_directory/tensorflow/lite" \
+        -B "$tensorflow_build_directory" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+        -DTFLITE_ENABLE_XNNPACK=ON \
+        -DTFLITE_ENABLE_NNAPI=OFF \
+        -DTFLITE_ENABLE_GPU=OFF \
+        -DFETCHCONTENT_SOURCE_DIR_EIGEN="$dev_directory/TensorFlow/eigen-src" \
+        -DFETCHCONTENT_SOURCE_DIR_FFT2D="$dev_directory/TensorFlow/fft2d-src" \
+        -DFETCHCONTENT_SOURCE_DIR_NEON2SSE="$dev_directory/TensorFlow/neon2sse-src" \
+        -DFETCHCONTENT_SOURCE_DIR_ML_DTYPES="$dev_directory/TensorFlow/ml_dtypes-src"
+    if [ "$platform" = "macos" ]; then
+        set -- "$@" -DCMAKE_OSX_ARCHITECTURES=$macos_arch
+    fi
+    cmake "$@"
+    cmake --build "$tensorflow_build_directory" --parallel "$jobs"
+
+    # Deploy: the headers the app includes (the C API tree) + every
+    # archive the link needs, merged into ONE archive so the static
+    # libraries' circular dependencies (ruy/abseil/cpuinfo) resolve
+    # with any linker
+    echo "Deploying TensorFlow Lite to $tensorflow_deploy_directory"
+    rm -rf -- "$tensorflow_deploy_directory"
+    mkdir -p "$tensorflow_deploy_directory/tensorflow/lite"
+    cp -R "$tensorflow_directory/tensorflow/lite/." "$tensorflow_deploy_directory/tensorflow/lite/"
+    cp "$tensorflow_directory/LICENSE" "$tensorflow_deploy_directory/LICENSE"
+
+    member_archives=""
+    for archive in \
+        "$tensorflow_build_directory/libtensorflow-lite.a" \
+        "$tensorflow_build_directory/libxnnpack-delegate.a" \
+        "$tensorflow_build_directory/_deps/abseil-cpp-build/absl/base/libabsl_spinlock_wait.a" \
+        "$tensorflow_build_directory/_deps/cpuinfo-build/libcpuinfo.a" \
+        "$tensorflow_build_directory/_deps/cpuinfo-build/libcpuinfo_internals.a" \
+        "$tensorflow_build_directory/pthreadpool/libpthreadpool.a" \
+        "$tensorflow_build_directory/_deps/ruy-build/ruy/libruy_ctx.a"
+    do
+        member_archives="$member_archives $archive"
+    done
+    # abseil/ruy/xnnpack produce many archives: take them all via globs
+    for archive in \
+        "$tensorflow_build_directory"/_deps/abseil-cpp-build/absl/*/*.a \
+        "$tensorflow_build_directory"/_deps/ruy-build/ruy/*.a \
+        "$tensorflow_build_directory"/_deps/ruy-build/ruy/profiler/*.a \
+        "$tensorflow_build_directory"/_deps/xnnpack-build/libXNNPACK.a \
+        "$tensorflow_build_directory"/_deps/xnnpack-build/libmicrokernels-prod.a \
+        "$tensorflow_build_directory"/_deps/farmhash-build/libfarmhash.a \
+        "$tensorflow_build_directory"/_deps/fft2d-build/libfft2d_fftsg.a \
+        "$tensorflow_build_directory"/_deps/flatbuffers-build/libflatbuffers.a \
+        "$tensorflow_build_directory"/_deps/gemmlowp-build/libeight_bit_int_gemm.a
+    do
+        [ -f "$archive" ] && member_archives="$member_archives $archive"
+    done
+
+    combined="$tensorflow_deploy_directory/libtensorflow_lite_all.a"
+    printf 'CREATE %s\n' "$combined" > "$dev_directory/TensorFlow/ar.mri"
+    for archive in $member_archives; do
+        printf 'ADDLIB %s\n' "$archive" >> "$dev_directory/TensorFlow/ar.mri"
+    done
+    printf 'SAVE\nEND\n' >> "$dev_directory/TensorFlow/ar.mri"
+    ar -M < "$dev_directory/TensorFlow/ar.mri"
+    rm -f "$dev_directory/TensorFlow/ar.mri"
+    require_file "$combined" "merged TensorFlow Lite archive"
+
+    echo "TensorFlow Lite deployed: $combined"
 }
 
 build_qt() {
@@ -333,6 +461,9 @@ case "$action_key" in
         ensure_source_archive "$(printf '%s' "$action_key" | tr '[:lower:]' '[:upper:]')"
         copy_dev_headers
         ;;
+    tensorflow)
+        build_tflite
+        ;;
     xcode)
         if [ "$platform" = "linux" ]; then
             echo "The Xcode action is supported only on Mac OS." >&2
@@ -353,6 +484,7 @@ case "$action_key" in
         ensure_generated_sources
         ensure_source_archive FFmpeg FreeType OpenAL Libzip
         copy_dev_headers
+        build_tflite
         if [ "$platform" = "macos" ]; then
             cmake \
                 -S "$cpp_project_directory" -B "$build_release_directory" \
