@@ -1,0 +1,14 @@
+pose_landmark_full.tflite
+Copyright 2023 The MediaPipe Authors
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Model source: https://google.github.io/mediapipe/ (MediaPipe Pose),
+distributed inside the mediapipe PyPI wheel (Apache-2.0).
+
+pose_detection.tflite
+Copyright 2023 The MediaPipe Authors
+Same license and source as above (MediaPipe Pose detection model).
