@@ -510,23 +510,31 @@ function Build-TensorFlow {
     # what matters)
     $configureLog = Join-Path $tensorflowRoot "tflite-configure.log"
     & $cmake `
-        -S (Join-Path $tensorflowDirectory "tensorflow\lite") `
-        -B $tensorflowBuildDirectory `
-        -G $cmakeGenerator -A $cmakeArchitecture `
-        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 `
-        -DTFLITE_ENABLE_XNNPACK=ON `
-        -DTFLITE_ENABLE_NNAPI=OFF `
-        -DTFLITE_ENABLE_GPU=OFF `
-        -DCMAKE_C_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
-        -DCMAKE_CXX_FLAGS_RELEASE="/MT /O2 /DNDEBUG" `
+        "-S" (Join-Path $tensorflowDirectory "tensorflow\lite") `
+        "-B" $tensorflowBuildDirectory `
+        "-G" $cmakeGenerator "-A" $cmakeArchitecture `
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" `
+        "-DTFLITE_ENABLE_XNNPACK=ON" `
+        "-DTFLITE_ENABLE_NNAPI=OFF" `
+        "-DTFLITE_ENABLE_GPU=OFF" `
+        "-DCMAKE_C_FLAGS_RELEASE=/MT /O2 /DNDEBUG" `
+        "-DCMAKE_CXX_FLAGS_RELEASE=/MT /O2 /DNDEBUG" `
         "-DFETCHCONTENT_SOURCE_DIR_EIGEN=$eigenSource" `
         "-DFETCHCONTENT_SOURCE_DIR_FFT2D=$fft2dSource" `
         "-DFETCHCONTENT_SOURCE_DIR_NEON2SSE=$neon2sseSource" `
         "-DFETCHCONTENT_SOURCE_DIR_ML_DTYPES=$mlDtypesSource" `
         2>&1 | Tee-Object -FilePath $configureLog
     if ($LASTEXITCODE -ne 0) {
+        $cmakeVersion = (& $cmake --version | Select-Object -First 1) -join ""
+        $policyCache = "not in cache"
+        $cacheFile = Join-Path $tensorflowBuildDirectory "CMakeCache.txt"
+        if (Test-Path -LiteralPath $cacheFile) {
+            $policyLines = Get-Content -LiteralPath $cacheFile |
+                Where-Object { $_ -match "CMAKE_POLICY_VERSION_MINIMUM" }
+            if ($policyLines) { $policyCache = $policyLines -join " ; " }
+        }
         $tail = (Get-Content -LiteralPath $configureLog | Select-Object -Last 15) -join " | "
-        throw "TensorFlow Lite generation failed: $tail"
+        throw "TensorFlow Lite generation failed [$cmakeVersion] [$policyCache]: $tail"
     }
     $buildLog = Join-Path $tensorflowRoot "tflite-build.log"
     & $cmake --build $tensorflowBuildDirectory --parallel $jobs --config Release 2>&1 |
