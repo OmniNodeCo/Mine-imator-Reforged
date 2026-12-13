@@ -14,6 +14,10 @@
 #include <string>
 #include <vector>
 
+// MSVC's <cmath> does not define M_PI unless _USE_MATH_DEFINES is set
+// before the first math include; a local constant is portable everywhere
+static constexpr double kPi = 3.14159265358979323846;
+
 #include "tensorflow/lite/core/c/c_api.h"
 
 extern "C"
@@ -103,8 +107,8 @@ namespace CppProject
 
 		static inline Mat3 AxisRot(char axis, float deg)
 		{
-			float c = std::cos(deg * (float)M_PI / 180.0f);
-			float s = std::sin(deg * (float)M_PI / 180.0f);
+			float c = std::cos(deg * (float)kPi / 180.0f);
+			float s = std::sin(deg * (float)kPi / 180.0f);
 			switch (axis)
 			{
 				case 'X': return {1, 0, 0, 0, c, -s, 0, s, c};
@@ -115,7 +119,7 @@ namespace CppProject
 
 		static inline Mat3 MatFromAxis(const Vec3& axis, float deg)
 		{
-			float r = deg * (float)M_PI / 180.0f;
+			float r = deg * (float)kPi / 180.0f;
 			float c = std::cos(r), s = std::sin(r), t = 1.0f - c;
 			float x = axis.x, y = axis.y, z = axis.z;
 			return {t*x*x + c,   t*x*y - s*z, t*x*z + s*y,
@@ -138,7 +142,7 @@ namespace CppProject
 				return MatFromAxis(n, 180.0f);
 			}
 			Vec3 ax = Norm(Cross(a, b));
-			return MatFromAxis(ax, std::acos(std::max(-1.0f, std::min(1.0f, c))) * 180.0f / (float)M_PI);
+			return MatFromAxis(ax, std::acos(std::max(-1.0f, std::min(1.0f, c))) * 180.0f / (float)kPi);
 		}
 
 		// Orientation whose +Y is `up` and whose +X is `lat` projected
@@ -180,9 +184,9 @@ namespace CppProject
 				z = (sx > 0.0f) ? std::atan2(m.m[3], m.m[0])
 				                : std::atan2(-m.m[3], m.m[0]);
 			}
-			out[0] = z * 180.0f / (float)M_PI;
-			out[1] = x * 180.0f / (float)M_PI;
-			out[2] = y * 180.0f / (float)M_PI;
+			out[0] = z * 180.0f / (float)kPi;
+			out[1] = x * 180.0f / (float)kPi;
+			out[2] = y * 180.0f / (float)kPi;
 		}
 
 		// -----------------------------------------------------------------

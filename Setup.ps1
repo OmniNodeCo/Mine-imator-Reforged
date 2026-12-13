@@ -758,12 +758,14 @@ switch ($actionKey) {
         if ($LASTEXITCODE -ne 0) {
             throw "Release build generation failed for $($cmakeArchitecture)."
         }
+        $releaseBuildLog = Join-Path $devDirectory "release-build.log"
         & $cmake `
             --build $buildReleaseDirectory `
             --parallel $jobs `
-            --config Release
+            --config Release 2>&1 | Tee-Object -FilePath $releaseBuildLog
         if ($LASTEXITCODE -ne 0) {
-            throw "Release build failed for $($cmakeArchitecture)."
+            $tail = (Get-Content -LiteralPath $releaseBuildLog | Select-Object -Last 20) -join " | "
+            throw "Release build failed for $($cmakeArchitecture): $tail"
         }
         & $cmake `
             --install $buildReleaseDirectory `

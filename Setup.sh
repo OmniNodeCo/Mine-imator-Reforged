@@ -273,7 +273,7 @@ build_tflite() {
     if [ ! -d "$tensorflow_directory" ]; then
         echo "Downloading TensorFlow v$tensorflow_version"
         mkdir -p "$dev_directory/TensorFlow"
-        curl -sL -o "$dev_directory/TensorFlow/tensorflow.tar.gz" \
+        curl -fsSL --retry 3 -o "$dev_directory/TensorFlow/tensorflow.tar.gz" \
             "https://codeload.github.com/tensorflow/tensorflow/tar.gz/refs/tags/v$tensorflow_version"
         tar -xzf "$dev_directory/TensorFlow/tensorflow.tar.gz" -C "$dev_directory/TensorFlow"
         rm -f "$dev_directory/TensorFlow/tensorflow.tar.gz"
@@ -284,21 +284,21 @@ build_tflite() {
     # was validated with (and fetched from GitHub, which is reachable
     # everywhere the Setup scripts run)
     if [ ! -d "$dev_directory/TensorFlow/eigen-src" ]; then
-        curl -sL -o "$dev_directory/TensorFlow/eigen.tar.gz" \
+        curl -fsSL --retry 3 -o "$dev_directory/TensorFlow/eigen.tar.gz" \
             "https://codeload.github.com/eigen-mirror/eigen/tar.gz/refs/tags/3.4.0"
         mkdir -p "$dev_directory/TensorFlow/eigen-src"
         tar -xzf "$dev_directory/TensorFlow/eigen.tar.gz" -C "$dev_directory/TensorFlow/eigen-src" --strip-components=1
         rm -f "$dev_directory/TensorFlow/eigen.tar.gz"
     fi
     if [ ! -d "$dev_directory/TensorFlow/fft2d-src" ]; then
-        curl -sL -o "$dev_directory/TensorFlow/fft2d.tar.gz" \
+        curl -fsSL --retry 3 -o "$dev_directory/TensorFlow/fft2d.tar.gz" \
             "https://codeload.github.com/petewarden/OouraFFT/tar.gz/refs/tags/v1.0"
         mkdir -p "$dev_directory/TensorFlow/fft2d-src"
         tar -xzf "$dev_directory/TensorFlow/fft2d.tar.gz" -C "$dev_directory/TensorFlow/fft2d-src" --strip-components=1
         rm -f "$dev_directory/TensorFlow/fft2d.tar.gz"
     fi
     if [ ! -d "$dev_directory/TensorFlow/neon2sse-src" ]; then
-        curl -sL -o "$dev_directory/TensorFlow/neon2sse.tar.gz" \
+        curl -fsSL --retry 3 -o "$dev_directory/TensorFlow/neon2sse.tar.gz" \
             "https://codeload.github.com/intel/ARM_NEON_2_x86_SSE/tar.gz/a15b489e1222b2087007546b4912e21293ea86ff"
         mkdir -p "$dev_directory/TensorFlow/neon2sse-src"
         tar -xzf "$dev_directory/TensorFlow/neon2sse.tar.gz" -C "$dev_directory/TensorFlow/neon2sse-src" --strip-components=1
