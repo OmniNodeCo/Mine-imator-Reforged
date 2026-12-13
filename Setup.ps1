@@ -505,6 +505,10 @@ function Build-TensorFlow {
     $eigenSource = Join-Path $tensorflowRoot "eigen-src"
     $fft2dSource = Join-Path $tensorflowRoot "fft2d-src"
     $neon2sseSource = Join-Path $tensorflowRoot "neon2sse-src"
+    # The output is captured so a failure can carry the actual cmake
+    # diagnostics into the error message (CI logs are big; the tail is
+    # what matters)
+    $configureLog = Join-Path $tensorflowRoot "tflite-configure.log"
     & $cmake `
         -S (Join-Path $tensorflowDirectory "tensorflow\lite") `
         -B $tensorflowBuildDirectory `
@@ -518,13 +522,18 @@ function Build-TensorFlow {
         "-DFETCHCONTENT_SOURCE_DIR_EIGEN=$eigenSource" `
         "-DFETCHCONTENT_SOURCE_DIR_FFT2D=$fft2dSource" `
         "-DFETCHCONTENT_SOURCE_DIR_NEON2SSE=$neon2sseSource" `
-        "-DFETCHCONTENT_SOURCE_DIR_ML_DTYPES=$mlDtypesSource"
+        "-DFETCHCONTENT_SOURCE_DIR_ML_DTYPES=$mlDtypesSource" `
+        2>&1 | Tee-Object -FilePath $configureLog
     if ($LASTEXITCODE -ne 0) {
-        throw "TensorFlow Lite generation failed."
+        $tail = (Get-Content -LiteralPath $configureLog | Select-Object -Last 15) -join " | "
+        throw "TensorFlow Lite generation failed: $tail"
     }
-    & $cmake --build $tensorflowBuildDirectory --parallel $jobs --config Release
+    $buildLog = Join-Path $tensorflowRoot "tflite-build.log"
+    & $cmake --build $tensorflowBuildDirectory --parallel $jobs --config Release 2>&1 |
+        Tee-Object -FilePath $buildLog
     if ($LASTEXITCODE -ne 0) {
-        throw "TensorFlow Lite build failed."
+        $tail = (Get-Content -LiteralPath $buildLog | Select-Object -Last 15) -join " | "
+        throw "TensorFlow Lite build failed: $tail"
     }
 
     # Deploy: the headers the app includes (the C API tree) + every
