@@ -7,7 +7,7 @@
 
 function shader_packs_load()
 {
-	globalvar shader_pack_list, shader_value_map, shader_value_list;
+	globalvar shader_pack_list, shader_value_map, shader_group_map, shader_value_list;
 	
 	var reload;
 	reload = (argument_count > 0 && argument[0])
