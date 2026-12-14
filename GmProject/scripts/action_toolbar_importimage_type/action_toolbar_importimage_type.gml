@@ -1,16 +1,13 @@
-/// action_toolbar_importimage_type(type)
-/// @arg type
-
 function action_toolbar_importimage_type(type)
 {
-	popup_importimage.type = type
+	popup_import_image.type = type
 	
 	if (type = e_res_type.ITEM_SHEET)
 	{
-		with (popup_importimage)
+		with (popup_import_image)
 		{
 			is_sheet = true
-			sheet_size = vec2(minecraft_item_sheet_size[0], minecraft_item_sheet_size[1])
+			sheet_size = vec2(minecraft_item_sheet_size[e_item_sheet.SIZE16][X], minecraft_item_sheet_size[e_item_sheet.SIZE16][Y])
 			
 			if (texture_width(texture) < item_size * 8 || texture_height(texture) < item_size * 8) // Probably too small to be a sheet
 				is_sheet = false

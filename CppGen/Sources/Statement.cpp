@@ -59,7 +59,7 @@ String Statement::Location::toString()
 	return "[" + str + "]";
 }
 
-Declaration::Declaration(String name, Expression* expr)
+Declaration::Declaration(StringId name, Expression* expr)
 {
 	this->name = name;
 	this->expr = expr;
@@ -73,7 +73,7 @@ DeclarationList::DeclarationList(List<Declaration*> declarations, bool isArgs, i
 	type = Type::DeclarationList;
 }
 
-bool DeclarationList::resolve(ResolveScope* scope, const String& declScope, const NullableList<DataType*>& inputPars)
+bool DeclarationList::resolve(ResolveScope* scope, const StringId& declScope, const NullableList<DataType*>& inputPars)
 {
 	location = *scope->location;
 
@@ -87,7 +87,7 @@ bool DeclarationList::resolve(ResolveScope* scope, const String& declScope, cons
 		// Check if name is a duplicate
 		for (int j = 0; j < i; j++)
 			if (this->declarations[j]->name == decl->name)
-				Program::addSyntaxError("Duplicate declaration of " + decl->name + " in " + this->func->name + ":" + this->line);
+				Program::addSyntaxError("Duplicate declaration of " + String(decl->name) + " in " + String(this->func->name) + ":" + this->line);
 
 		DataType exprType;
 		if (decl->expr != nullptr) // Attempt getting type from expression
@@ -98,12 +98,26 @@ bool DeclarationList::resolve(ResolveScope* scope, const String& declScope, cons
 		else
 			this->requiredArgs = i + 1;
 
-		// If input if supplied, apply to the expression
+		// If input is supplied, apply to the expression
 		if (inputPars != nullptr && i < static_cast<int>(inputPars.size()))
-			if (exprType.assign(*inputPars[i], this->func, this->isArgs ? 0 : this->line))
-				changed = true;
+			exprType.assign(*inputPars[i], this->func, this->isArgs ? 0 : this->line);
 
-		Variable* declVar = Program::declareVariable(declScope, decl->name, exprType, this->func, *scope->location, this->isArgs ? 0 : this->line);
+		Variable* declVar = nullptr;
+		if (this->isArgs)
+		{
+			for (Variable* var : this->func->vars)
+				if (var->line == 0 && var->name == decl->name)
+				{
+					declVar = var;
+					changed |= var->assignType(exprType, this->func, 0);
+					break;
+				}
+		}
+		if (declVar == nullptr)
+		{
+			declVar = Program::declareVariable(declScope, decl->name, exprType, this->func, *scope->location, this->isArgs ? 0 : this->line);
+			changed |= this->isArgs;
+		}
 
 		if (decl->expr != nullptr)
 			decl->expr->assignedTo = declVar;
@@ -153,7 +167,12 @@ void DeclarationList::writeCpp(ResolveScope* scope, WriteFormat format, String e
 
 						CodeWriter::write(nameToCpp(decl->name));
 						if (decl->expr != nullptr)
+						{
+							// Typed locals convert from a borrowed element, variants are copied either way
+							if (typeCpp != "VarType" && typeCpp != "StringType")
+								Expression::borrowAssignedValue(decl->expr, nullptr, decl->name);
 							CodeWriter::write(" = " + decl->expr->toCpp(scope));
+						}
 					}
 					jj++;
 				}
@@ -184,7 +203,11 @@ void DeclarationList::writeCpp(ResolveScope* scope, WriteFormat format, String e
 		{
 			if (i > 0)
 				CodeWriter::write(", ");
-			CodeWriter::write(varTypes[i]->toCpp() + " " + nameToCpp(decl->name));
+			if (this->func->constRefArgs.contains(decl->name))
+				CodeWriter::write("const " + varTypes[i]->toCpp() + "& ");
+			else
+				CodeWriter::write(varTypes[i]->toCpp() + " ");
+			CodeWriter::write(nameToCpp(decl->name));
 			if (decl->expr != nullptr && format != WriteFormat::ArgsImpl) // Expression
 				CodeWriter::write(" = " + decl->expr->toCpp(scope));
 			i++;
@@ -274,7 +297,7 @@ void DeclareStatement::resolve(ResolveScope* scope)
 {
 	location = Location(*scope->location);
 
-	this->declarations->resolve(scope, this->globalScope ? "global" : this->func->name);
+	this->declarations->resolve(scope, this->globalScope ? STR(global) : this->func->name);
 }
 
 void DeclareStatement::writeCpp(ResolveScope* scope)
@@ -288,7 +311,7 @@ void DeclareStatement::writeCpp(ResolveScope* scope)
 	this->declarations->writeCpp(scope, DeclarationList::WriteFormat::Var);
 }
 
-MacroStatement::MacroStatement(String name, Expression* expr, int line) : Statement(line)
+MacroStatement::MacroStatement(StringId name, Expression* expr, int line) : Statement(line)
 {
 	this->name = name;
 	this->expr = expr;
@@ -300,8 +323,20 @@ MacroStatement::MacroStatement(String name, Expression* expr, int line) : Statem
 void MacroStatement::resolve(ResolveScope* scope)
 {
 	location = Location(*scope->location);
-	this->expr->resolve(ResolveScope("global", "", scope->calls));
-	Program::declareVariable("global", this->name, *this->expr->resolvedType, this->func, *scope->location);
+	this->expr->resolve(ResolveScope(STR(global), 0, scope->calls));
+
+	if (this->expr->type == Expression::Type::Accessor)
+	{
+		Accessor* accessor = static_cast<Accessor*>(this->expr);
+		Variable* var = Program::findVariable(STR(global), accessor->name, nullptr, location.value(), line, nullptr, false);
+		if (var != nullptr && !Program::macros.containsKey(accessor->name))
+		{
+			Console::writeLine("FATAL ERROR: Macro {0} uses global variable {1} in {2}:{3}", name, accessor->name, func->name, line);
+			std::exit(1);
+		}
+	}
+
+	Program::declareVariable(STR(global), this->name, *this->expr->resolvedType, this->func, *scope->location);
 }
 
 void MacroStatement::writeCpp(ResolveScope* scope)
@@ -311,7 +346,7 @@ void MacroStatement::writeCpp(ResolveScope* scope)
 	CodeWriter::writeLine();
 }
 
-EnumStatement::EnumStatement(String name, DeclarationList* declarations, int line) : Statement(line)
+EnumStatement::EnumStatement(StringId name, DeclarationList* declarations, int line) : Statement(line)
 {
 	this->name = name;
 	this->declarations = declarations;
@@ -348,7 +383,7 @@ void CallStatement::resolve(ResolveScope* scope)
 
 void CallStatement::writeCpp(ResolveScope* scope)
 {
-	if (this->acc->name == "gml_pragma")
+	if (this->acc->name == STR(gml_pragma))
 	{
 		this->hasCpp = false;
 		return;
@@ -368,14 +403,14 @@ AssignStatement::AssignStatement(Accessor* target, Token::Type op, Expression* e
 	if (this->expr->type == Expression::Type::Accessor)
 	{
 		Accessor* acc = static_cast<Accessor*>(this->expr);
-		if (acc->name == "external_define" && acc->callParameters != nullptr && acc->callParameters.size() >= 5)
+		if (acc->name == STR(external_define) && acc->callParameters != nullptr && acc->callParameters.size() >= 5)
 		{
 			// Get return type from arg[3], argument types from arg[5...]
-			DataType* retType = makeObject<DataType>(static_cast<Accessor*>(acc->callParameters[3])->name == "ty_real" ? DataType::Type::Real : DataType::Type::String);
+			DataType* retType = makeObject<DataType>(static_cast<Accessor*>(acc->callParameters[3])->name == STR(ty_real) ? DataType::Type::Real : DataType::Type::String);
 
 			List<DataType*> argTypes = List<DataType*>();
 			for (int a = 5; a < static_cast<int>(acc->callParameters.size()); a++)
-				argTypes.add(makeObject<DataType>(static_cast<Accessor*>(acc->callParameters[a])->name == "ty_real" ? DataType::Type::Real : DataType::Type::String));
+				argTypes.add(makeObject<DataType>(static_cast<Accessor*>(acc->callParameters[a])->name == STR(ty_real) ? DataType::Type::Real : DataType::Type::String));
 
 			Program::externalFunctions.add(this->target->name, makeObject<ExternalFunction>(this->target->name, retType, argTypes));
 		}
@@ -419,13 +454,22 @@ void AssignStatement::resolve(ResolveScope* scope)
 
 void AssignStatement::writeCpp(ResolveScope* scope)
 {
+	// String targets convert with .Str(), which needs a mutable value
+	if (this->expr != nullptr && this->target->writtenType->cppType != DataType::CppType::StringType)
+		Expression::borrowAssignedValue(this->expr, this->target, StringId());
+
 	CodeWriter::write(this->target->toCpp(scope));
 	if (this->expr != nullptr)
 	{
 		CodeWriter::write(" " + Token::toCpp(this->op) + " " + this->expr->toCpp(scope));
 
+		// Scalar member accessors can emit a string even when the expression resolved as a variant
+		Accessor* source = this->expr->unwrapTailAccessor();
+		bool sourceString = source != nullptr && source->callParameters == nullptr && source->arrayAccessors.empty() &&
+			source->writtenType->cppType == DataType::CppType::StringType;
+
 		if (this->target->writtenType->cppType == DataType::CppType::StringType &&
-			this->expr->getResolvedCppType() == DataType::CppType::VarType) // VarType assigment to StringType (may fail)
+			this->expr->getResolvedCppType() == DataType::CppType::VarType && !sourceString) // VarType assignment to StringType (may fail)
 			CodeWriter::write(".Str()");
 
 		CodeWriter::write(";");
@@ -619,18 +663,18 @@ void WithStatement::resolve(ResolveScope* scope)
 	// Update scope of "other" keyword
 	if (!this->otherScopes.contains(scope->current))
 		this->otherScopes.add(scope->current);
-	this->otherScope = (this->otherScopes.size() == 1) ? this->otherScopes[0] : "any";
+	this->otherScope = (this->otherScopes.size() == 1) ? this->otherScopes[0] : STR(any);
 
 	this->expr->resolve(withScope);
-	String newScope = this->expr->resolvedType->getUniqueReferenceId();
-	String exprAccName = this->expr->getAccessorName();
+	StringId newScope = this->expr->resolvedType->getUniqueReferenceId();
+	StringId exprAccName = this->expr->getAccessorName();
 	if (Program::objects.containsKey(exprAccName)) // with (objName)
 		newScope = exprAccName;
 
-	if (newScope == "")
-		newScope = "any";
+	if (newScope == 0)
+		newScope = STR(any);
 
-	if (newScope == "any")
+	if (newScope == STR(any))
 	{
 		CodeObject::unknownScopes++;
 		if (!WithStatement::resolveUnknownScope)
@@ -645,29 +689,39 @@ void WithStatement::writeCpp(ResolveScope* scope)
 {
 	ResolveScope withScope = scope->nextStatement(true);
 	bool exprIsTypeId = false;
-	String newScope = DataType::allVarType ? "any" : this->expr->resolvedType->getUniqueReferenceId();
-	String previousScope = DataType::allVarType ? "any" : this->otherScope;
+	StringId newScope = DataType::allVarType ? STR(any) : this->expr->resolvedType->getUniqueReferenceId();
+	StringId previousScope = DataType::allVarType ? STR(any) : this->otherScope;
 
-	String exprAccName = this->expr->getAccessorName();
+	// Fix stale resolved type from unchained accessor
+	if (!DataType::allVarType && this->expr->type == Expression::Type::Accessor &&
+		static_cast<Accessor*>(this->expr)->nextInChain == nullptr)
+	{
+		Accessor* exprAccessor = static_cast<Accessor*>(this->expr);
+		StringId accessorScope = exprAccessor->getNextInChainScope(withScope);
+		if (Program::objects.containsKey(accessorScope))
+			newScope = accessorScope;
+	}
+
+	StringId exprAccName = this->expr->getAccessorName();
 	if (Program::objects.containsKey(exprAccName)) // with (objName)
 	{
 		newScope = exprAccName;
-		exprIsTypeId = (newScope != "app");
+		exprIsTypeId = (newScope != STR(app));
 	}
-	if (newScope == "")
-		newScope = "any";
+	if (newScope == 0)
+		newScope = STR(any);
 
 	String withType, otherId;
-	if (newScope == "any")
+	if (newScope == STR(any))
 		withType = "Object";
 	else
 		withType = newScope;
 
-	if (withScope->current != "global") // "other" will only work in non-global scopes, otherwise will be "noone"
+	if (withScope->current != STR(global)) // "other" will only work in non-global scopes, otherwise will be "noone"
 	{
 		if (this->func->structObject != nullptr) // Use "id" member directly
 			otherId = "id";
-		else if (this->otherScope == "app") // Get global app id
+		else if (this->otherScope == STR(app)) // Get global app id
 			otherId = "global::_app->id";
 		else
 			otherId = "self->id";
@@ -727,8 +781,8 @@ void SwitchStatement::writeCpp(ResolveScope* scope)
 		CodeWriter::writeLine("{", 1);
 		for (Case* switchCase : this->cases)
 		{
-			String val = static_cast<ExpressionValue*>(switchCase->expr)->value;
-			CodeWriter::writeLine(String("case ") + Program::strings.indexOf(val) + ": // " + val);
+			StringId val = static_cast<ExpressionValue*>(switchCase->expr)->value;
+			CodeWriter::writeLine("case " + String(Program::strings.indexOf(val)) + ": // " + String(val));
 			if (switchCase->statements->statements.size() > 0) // Has statements
 			{
 				bool indent = (switchCase->statements->statements[0]->type != Type::StatementList);
@@ -754,7 +808,7 @@ void SwitchStatement::writeCpp(ResolveScope* scope)
 	// Regular switch
 	else
 	{
-		CodeWriter::writeLine("switch ((IntType)" + this->expr->toCpp(switchScope) + ")");
+		CodeWriter::writeLine("switch ((IntType)(" + this->expr->toCpp(switchScope) + "))");
 		CodeWriter::writeLine("{", 1);
 
 		for (Case* switchCase : this->cases) // Cases

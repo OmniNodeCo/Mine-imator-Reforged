@@ -1,4 +1,3 @@
-/// language_load(filename, map, reload)
 /// @arg filename
 /// @arg map
 /// @arg [reload]
@@ -12,16 +11,15 @@ function language_load(fn, map, reload = false)
 	if (filename_ext(fn) = ".milanguage")
 	{
 		// Convert unicode (external)
-		var convfn = file_directory + "conv.tmp";
+		var convfn = file_directory_get() + "conv.tmp";
 		json_file_convert_unicode(fn, convfn)
 		
 		if (!file_exists_lib(convfn))
 		{
 			var msg = "An error occurred while reading the language file:\nCould not convert.";
 			log(msg)
-			window_set_caption("Error")
+			message_set_caption("Error")
 			show_message(msg)
-			window_set_caption("")
 			return 0
 		}
 		
@@ -36,22 +34,18 @@ function language_load(fn, map, reload = false)
 		{
 			var msg = "An error occured while reading the language file:\n" + json_error + " on line " + string(json_line) + ", column " + string(json_column);
 			log(msg)
-			window_set_caption("Error")
+			message_set_caption("Error")
 			show_message(msg)
-			window_set_caption("")
 			return 0
 		}
 	}
-	else
-		language_load_legacy(fn, map)
 	
-	// Check keys (missing texts display as English - the list is logged
-	// so translators can complete their file without a wall of popups)
+	// Check keys
 	if (!reload && map != language_english_map)
 	{
 		var missingkeyslist, key;
 		missingkeyslist = ds_list_create()
-		key = ds_map_find_first(language_english_map);
+		key = ds_map_find_first(language_english_map)
 		while (!is_undefined(key))
 		{
 			if (is_undefined(map[?key]))
@@ -62,9 +56,13 @@ function language_load(fn, map, reload = false)
 		if (ds_list_size(missingkeyslist) > 0)
 		{
 			ds_list_sort(missingkeyslist, true)
-			log(string(ds_list_size(missingkeyslist)) + " texts are missing in the translation and will display as English:")
+			var msg = "The following texts are missing in the translation and will display as English:\n";
 			for (var i = 0; i < ds_list_size(missingkeyslist); i++)
-				log(missingkeyslist[|i] + ": " + string_replace_all(language_english_map[?missingkeyslist[|i]], "\n", "\\n"))
+				msg += missingkeyslist[|i] + ": " + string_replace_all(language_english_map[?missingkeyslist[|i]], "\n", "\\n") + "\n"
+			log(msg)
+			
+			message_set_caption("Error")
+			show_message("Some texts are missing in the translation and will display as English. See the log for details:\n" + log_file_get())
 		}
 	}
 }

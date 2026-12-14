@@ -1,11 +1,3 @@
-.vs/
-CppGen/CppGen/obj/
-CppGen/CppGen/bin/
-CppGen/Logs/
-Builds/
-Installer/Windows/Mine-imator/
-Installer/Mac/Mine-imator.app/Contents/
-Installer/Linux/Mine-imator/usr/local/bin/
 # Reforged CI/build artifacts
 /build*/
 /install*/
@@ -15,7 +7,20 @@ Installer/Linux/Mine-imator/usr/local/bin/
 /CppGen/Logs/
 /CppGen/*/Logs/
 /build-cppgen/
+/CppGen/build*/
+/CppProject/Generated/
 Tools/texture-tester/repairs/
 # Unlicensed mocap test fixtures (downloaded on demand, see mocap_reference.py)
 /Tools/testdata/
 /Tools/__pycache__/
+.vs/
+build-*/
+output*/
+runs/
+feat/
+CopilotSnapshots/
+thumbnail.png
+*.backup*
+*.fsh_mod
+*.vsh_mod
+*.resource_order

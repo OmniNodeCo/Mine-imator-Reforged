@@ -15,7 +15,6 @@ To change the third-party source code location, set the `DEV_DIR` environment va
 * `Release` (`.github/workflows/release.yml`) takes the newest green Build check (or an explicit run id), fetches fresh Minecraft assets (default range `1.21:26.3` plus the auto-resolved latest release), injects them into each platform zip, and publishes a GitHub Release. Takes minutes plus the asset fetch — no recompilation.
 * To cut a release: bump `mineimator_version_sub` in `GmProject/scripts/macros/macros.gml`, add a `CHANGELOG.md` entry, push, and wait for a green Build check — then push tag `reforged-v<version>`. (If a tag push races the build, run the Release workflow manually with the same tag.) Manual runs also accept MC range / platform / build-run overrides.
 * CI runs the Setup scripts with `SETUP_NON_INTERACTIVE=1`, which reuses an existing Qt build instead of prompting to erase it. Set it for any non-interactive run.
-
 ## Building Mine-imator (Windows 64-bit)
 1. Set up environment and `DEV_DIR` variable
     1. Open command prompt (via Start menu, right click and run as Administrator)
@@ -30,8 +29,7 @@ To change the third-party source code location, set the `DEV_DIR` environment va
 4. Open Windows PowerShell (via Start menu)
 5. Get Mine-imator sources
     1. Run `cd $env:DEV_DIR`
-    2. Run `git clone https://github.com/OmniNodeCo/Mine-imator.git`
-    3. Run `cd Mine-imator`
+    2. Run `git clone https://github.com/OmniNodeCo/Mine-imator.git`    3. Run `cd Mine-imator`
 6. Set up external libraries and build Qt
     * Run `.\Setup.ps1`
 7. Generate Visual Studio project for debugging **(recommended)**
@@ -40,11 +38,13 @@ To change the third-party source code location, set the `DEV_DIR` environment va
     3. To debug Qt types, install Qt Visual Studio Tools from Extensions > Manage Extensions **(recommended)**
         * Add `C:\Dev\Qt\5.15.19\install\bin\qmake.exe` to Tools > Options > Qt > Versions
     4. Run in Debug or RelWithDebInfo mode
-8. After GML changes
-    1. Right-click and build the `CppGen` target in Visual Studio
-    2. Alternatively, run `.\Setup.ps1 CppGen` or `CppGen.exe` in the `CppGen\Win64\` folder
-    3. The `.gml` files in `GmProject` are converted to C++ in `CppProject\Generated\`
-    4. **Note**: These resulting `.cpp` files should not be manually edited!
+8. GameMaker integration
+    1. Scripts, shaders and sprites from the GameMaker project can be accessed in Visual Studio under Mine-imator > GmProject
+    2. Changes to shader files are automatically detected during runtime and reloads them 
+    3. Changes to GML script files are automatically detected and converted to C++ during compilation
+    4. **Note**: The converted `.cpp` files under `CppProject/Generated/` should not be manually edited!
+    5. **Note**: Assets must still be added, removed, reorganized or renamed via the GameMaker IDE
+    6. Alternatively, run `.\Setup.ps1 CppGen` (or the CppGen binary in `CppGen\Win64\`) to regenerate `CppProject/Generated/` by hand
 9. Generate Release build in `install\`
     * Run `.\Setup.ps1 Release`
 
@@ -58,8 +58,7 @@ To change the third-party source code location, set the `DEV_DIR` environment va
     5. Run `mkdir -p $DEV_DIR`
 3. Get Mine-imator sources
     1. Run `cd $DEV_DIR`
-    2. Run `git clone https://github.com/OmniNodeCo/Mine-imator.git`
-    3. Run `cd Mine-imator`
+    2. Run `git clone https://github.com/OmniNodeCo/Mine-imator.git`    3. Run `cd Mine-imator`
 4. Set up external libraries and build Qt
     * Run `./Setup.sh`
 5. Generate Xcode project for debugging **(recommended)**
@@ -70,26 +69,31 @@ To change the third-party source code location, set the `DEV_DIR` environment va
     5. Run `./Setup.sh Xcode`
     6. The generated Mine-imator project file will open in Xcode
     7. Build project (⌘+B) or run (⌘+R)
-6. After GML changes
-    1. In Xcode, select the `CppGen` Scheme next to "My Mac"
-    2. Run (⌘+R)
-    3. Alternatively, run `./Setup.sh CppGen` or `./CppGen` in the `CppGen/Mac/` folder
-    4. The `.gml` files in `GmProject` are converted to C++ in `CppProject/Generated/`
-    5. **Note**: These resulting `.cpp` files should not be manually edited!
+6. GameMaker integration
+    1. Scripts, shaders and sprites from the GameMaker project can be accessed in Xcode under Mine-imator > GmProject
+    2. Changes to shader files are automatically detected during runtime and reloads them
+    3. Changes to GML script files are automatically detected and converted to C++ during compilation
+    4. **Note**: The converted `.cpp` files under `CppProject/Generated/` should not be manually edited!
+    5. **Note**: Assets must still be added, removed, reorganized or renamed via the GameMaker IDE
+    6. Alternatively, run `./Setup.sh CppGen` or `./CppGen` in the `CppGen/Mac/` folder
 7. Generate release build in `install/`
     * Run `./Setup.sh Release`
 
 ## Building Mine-imator (Mac OS ARM)
 **Note**: Mine-imator has not been officially built or tested on the ARM architecture.
 1. Follow steps 1-4 for Mac OS Intel setup
-2. Follow steps 5-7 for Mac OS Intel setup (the dependency sources are
-   extracted automatically; their libraries are precompiled in
-   `CppProject/External/Mac`)
+2. Run `brew install nasm yasm pkg-config`
+3. Build libraries for Mac OS ARM
+    1. Run `./Setup.sh FFmpeg`
+    2. Run `./Setup.sh Libzip`
+    3. Run `./Setup.sh OpenAL`
+    4. Run `./Setup.sh Zstd`
+4. Follow steps 5-7 for Mac OS Intel setup
 
 ## Building Mine-imator (Linux)
 1. Open terminal
 2. Install build dependencies
-    * **Ubuntu**: Run `sudo apt-get update && sudo apt-get install -y software-properties-common && (sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || sudo add-apt-repository -y --enable-source) && sudo apt-get update && sudo apt-get build-dep -y qtbase5-dev && sudo apt-get install -y git cmake perl clang libomp-dev libx264-dev libgnutls28-dev nettle-dev libsndio-dev libva-dev libvdpau-dev libbz2-dev liblzma-dev` (Ubuntu 24.04+; on older releases `nettle-dev` is called `libnettle-dev`) (`add-apt-repository --enable-source` alone silently does nothing on Ubuntu 24.04's DEB822 sources, so the `sed` patches `ubuntu.sources` directly)
+    * **Ubuntu**: Run `sudo apt-get update && sudo apt-get install -y software-properties-common && (sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || sudo add-apt-repository -y --enable-source) && sudo apt-get update && sudo apt-get build-dep -y qtbase5-dev && sudo apt-get install -y git cmake perl clang libomp-dev` (Ubuntu 24.04+; `add-apt-repository --enable-source` alone silently does nothing on Ubuntu 24.04's DEB822 sources, so the `sed` patches `ubuntu.sources` directly)
     * **Debian/Linux Mint**: [Enable Source Code Repositories](https://wiki.debian.org/SourcesList), then run `sudo apt build-dep -y qtbase5-dev && sudo apt install -y git cmake perl clang libomp-dev`
     * **Fedora**: Run `sudo dnf install -y dnf-plugins-core && sudo dnf builddep -y qt5-qtbase && sudo dnf install -y git cmake perl clang libomp-devel`
     * **Arch Linux/CachyOS**: Run `sudo pacman -Syu --needed --noconfirm base-devel git cmake perl clang openmp`
@@ -98,8 +102,7 @@ To change the third-party source code location, set the `DEV_DIR` environment va
     2. Run `mkdir -p $DEV_DIR`
 4. Get Mine-imator sources
     1. Run `cd $DEV_DIR`
-    2. Run `git clone https://github.com/OmniNodeCo/Mine-imator.git`
-    3. Run `cd Mine-imator`
+    2. Run `git clone https://github.com/OmniNodeCo/Mine-imator.git`    3. Run `cd Mine-imator`
 5. Set up external libraries and build Qt
     * Run `./Setup.sh`
 6. Use Visual Studio Code project for debugging **(recommended)**
@@ -110,27 +113,58 @@ To change the third-party source code location, set the `DEV_DIR` environment va
     5. Run command `CMake: Select a Kit` (Ctrl+Shift+P) and choose `Clang <version>`
     6. Run command `CMake: Set Launch/Debug Target` and choose `Mine-imator`
     7. Debug with Shift+F5 or command `CMake: Debug`
-7. After GML changes
-    1. Run command `CMake: Run Task` and choose `Run CppGen`.
-    2. Alternatively, run `./Setup.sh CppGen` or `./CppGen` in the `CppGen/Linux/` folder
-    3. The `.gml` files in `GmProject` are converted to C++ in `CppProject/Generated/`
-    4. **Note**: These resulting `.cpp` files should not be manually edited!
+7. GameMaker integration
+    1. Changes to shader files under `GmProject/shaders/` are automatically detected during runtime and reloads them
+    2. Changes to GML script files under `GmProject/scripts/` are automatically detected and converted to C++ during compilation
+    3. **Note**: The converted `.cpp` files under `CppProject/Generated/` should not be manually edited!
+    4. Alternatively, run `.\Setup.sh CppGen`/`.\Setup.ps1 CppGen` (or the CppGen binary in `CppGen\<platform>\`) to regenerate `CppProject/Generated/` by hand
 8. Generate Release build in `install/`
     * Run `./Setup.sh Release`
 
 ## Building libraries (Windows 64-bit) (optional)
-The FFmpeg, x264, Libzip, OpenAL and zlib libraries are **precompiled** in
-`CppProject\External\Win32` and `CppProject\External\Win64`; their source
-trees (headers only) plus OpenSSL are extracted into `C:\Dev` automatically
-by `Setup.ps1 Qt` / `Setup.ps1 Release`. To regenerate the committed OpenSSL
-static libraries, run `.\Setup.ps1 OpenSSL` (and `... x86` for 32-bit).
+1. Get MSYS2 from https://www.msys2.org/
+    1. Install into `C:\Dev\msys64`
+    2. Open MSYS2 MSYS prompt (via Start menu)
+    3. Run `pacman -S --noconfirm make nasm pkgconf`
+2. Open Windows PowerShell
+3. Run `cd $env:DEV_DIR\Mine-imator`
+4. Build libraries for Windows 64-bit
+    1. Run `.\Setup.ps1 OpenSSL`
+    2. Run `.\Setup.ps1 FFmpeg`
+    3. Run `.\Setup.ps1 Libzip` (requires Qt)
+    4. Run `.\Setup.ps1 OpenAL`
+    5. Run `.\Setup.ps1 Zstd`
+5. Build libraries for Windows 32-bit
+    1. Run `.\Setup.ps1 Qt x86`
+    2. Run `.\Setup.ps1 OpenSSL x86`
+    3. Run `.\Setup.ps1 FFmpeg x86`
+    4. Run `.\Setup.ps1 Libzip x86`
+    5. Run `.\Setup.ps1 OpenAL x86`
+    6. Run `.\Setup.ps1 Zstd x86`
+6. Libraries are copied into `CppProject\External\Win32` and `CppProject\External\Win64`
 
-## Dependency sources (Mac OS / Linux)
-The FFmpeg, x264, Libzip, OpenAL and zlib libraries are **precompiled** in
-`CppProject/External/Mac` and `CppProject/External/Linux`; their source
-trees (headers only) are extracted into `~/Dev` automatically by
-`Setup.sh Qt` / `Setup.sh Release` (or individually via
-`./Setup.sh FFmpeg`, `FreeType`, `Libzip`, `OpenAL`).
+## Building libraries (Mac OS Intel/ARM) (optional)
+1. Open terminal
+2. Run `brew install nasm yasm pkg-config`
+3. Run `cd $DEV_DIR/Mine-imator`
+4. Run `./Setup.sh FFmpeg`
+5. Run `./Setup.sh Libzip` (requires Qt)
+6. Run `./Setup.sh OpenAL`
+7. Run `./Setup.sh Zstd`
+8. Libraries are copied into `CppProject/External/Mac`
+
+## Building libraries (Linux) (optional)
+1. Open terminal
+2. Install build dependencies
+    * **Ubuntu/Debian/Linux Mint**: Run `sudo apt install -y nasm yasm pkg-config`
+    * **Fedora**: Run `sudo dnf install -y nasm yasm pkgconf-pkg-config`
+    * **Arch Linux/CachyOS**: Run `sudo pacman -S --needed --noconfirm nasm yasm pkgconf`
+3. Run `cd $DEV_DIR/Mine-imator`
+4. Run `./Setup.sh FFmpeg`
+5. Run `./Setup.sh Libzip` (requires Qt)
+6. Run `./Setup.sh OpenAL`
+7. Run `./Setup.sh Zstd`
+8. Libraries are copied into `CppProject/External/Linux`
 
 ## Building Mine-imator (on Windows 64-bit for 32-bit)
 1. Follow steps 1-5 for Windows 64-bit setup
@@ -143,13 +177,18 @@ trees (headers only) are extracted into `~/Dev` automatically by
 **Note**: Mine-imator has not been officially built or tested on the ARM architecture.
 1. Follow steps 1-3 for Mac OS Intel setup
 2. Run `sudo softwareupdate --install-rosetta --agree-to-license`
-3. Build Qt for Mac OS Intel (dependency sources are extracted automatically)
+3. Run `brew install nasm yasm pkg-config`
+4. Build libraries for Mac OS Intel
     1. Run `./Setup.sh Qt x86_64`
-4. Generate Release build in `install/`
+    2. Run `./Setup.sh FFmpeg x86_64`
+    3. Run `./Setup.sh Libzip x86_64`
+    4. Run `./Setup.sh OpenAL x86_64`
+    5. Run `./Setup.sh Zstd x86_64`
+5. Generate Release build in `install/`
     * Run `./Setup.sh Release x86_64`
 
 ## Guide coverage
-This guide has been tested on the following systems. If you run into troubles or errors, please [open a Github issue](https://github.com/OmniNodeCo/Mine-imator/issues) with details.
+This guide has been tested on the following systems. If you run into troubles or errors, please [open a Github issue](https://github.com/OmniNodeCo/Mine-imator-Reforged/issues) with details.
 * Windows 11 25H2 64-bit
 * Mac OS Sonoma 14
 * Ubuntu 20.04.6

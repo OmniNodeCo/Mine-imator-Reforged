@@ -1,5 +1,3 @@
-/// app_event_draw()
-
 function app_event_draw()
 {
 	delta = clamp(delta_time / (1000000 / 60), 0.5, 1.5)
@@ -11,4 +9,7 @@ function app_event_draw()
 	
 	// Performance checker: frame-time stats, stress test + FPS overlay
 	perf_update()
+
+	if (window_get_current() = e_window.MAIN)
+		render_surface_pool_update()
 }

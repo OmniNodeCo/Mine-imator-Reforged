@@ -1,50 +1,41 @@
 # CppGen
-Converts the GameMaker scripts and objects of Mine-imator found in `GmProject` to C++ code into `CppProject/Generated/`. The missing GML functions, as defined in `gml.json`, are then mapped to C++ replacements found in `CppProject/Gml/`. Note that this software is not general-purpose and won't work outside the Mine-imator project.
+CppGen is a tool used by the build system that converts the GameMaker scripts and objects of Mine-imator found in `GmProject` to C++ code into `CppProject/Generated/`. The used GML functions, as defined in `gml.json`, are then mapped to C++ replacements found in `CppProject/Gml/`. This program runs automatically when compiling and detects changes in `.gml` files during development, it needs no manual invocation.
 
-## Usage
+Note that this software is not general-purpose and won't work outside the Mine-imator project.
+
+## Script commands
+GML scripts can include `///` directives to guide C++ code generation:
+* `/// CppSeparate <signature>`: Declares a script implemented manually in C++ with the given signature instead of generating its body from GML.
+* `/// CppOnly <code>`: Emits a raw line of C++ inside a generated function body.
+* `/// CppGen <type> <name>`: Overrides the inferred C++ type of a variable (for example `array<real>` or `int`).
+* `/// CppGen ConstRef <arg>`: Passes an ordinary read-only argument of a generated function by `const` reference in C++ to avoid copying arrays.
+* `/// CppGen ArrRef <member>`: Caches an unshadowed instance `ArrType` member as a local C++ reference at function entry.
+
+## GML specification
+If you use new GameMaker features, you must update `gml.json`:
+* New constants are added to `"constants"`.
+* New built-in variables are added to `"variables"` and then implemented in `CppProject/`.
+* New built-in functions are added to `"functions"` and then implemented in `CppProject/Gml/`.
+* New keywords or using unsupported GameMaker features may require bigger CppGen/CppProject changes.
+
+## Usage (optional)
 ```
-CppGen.exe [repo-root] [gml-spec]
+CppGen.exe [repo-root] [gml-spec] [--clean]
 ```
 
-The repository root directory defaults to `../../`, while the GML specification file defaults to `../gml.json`.
+The repository root directory defaults to `../../`, while the GML specification file defaults to `../gml.json`. With the `--clean` flag supplied, the existing cache from previous runs will be ignored.
 
-This program runs automatically by the Setup script to populate `CppProject/Generated/` and can be directly accessed via shortcuts in Visual Studio, XCode and as a task in Visual Studio Code (see `BUILD.md`).
-
-## Building CppGen (Windows):
+## Building CppGen (Windows) (optional):
 ```
 cd CppGen
 cmake -S . -B build -A x64
 cmake --build build --parallel --config Release
-build/CppGen.exe .. gml.json
+Win64/CppGen.exe .. gml.json
 ```
-## Building CppGen  (Mac/Linux):
+## Building CppGen  (Mac/Linux) (optional):
 ```
 cd CppGen
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 build/CppGen .. gml.json
 ```
-## GML patterns that break the C++ build on GCC/Clang
-
-CppGen converts GML to C++, and a few GML shapes generate C++ that MSVC
-accepts but GCC/Clang (the Linux/macOS builds) reject - so a change can pass
-the Windows build and still fail the Build check on the other platforms:
-
-* **String literal vs. ds-map value in one ternary.** Assigning
-  `map[?"key"] = (is_undefined(spec[?"key"]) ? "" : spec[?"key"])` generates
-  `... ? STR(0) : DsMap(spec).Value(...)` - a conditional between a
-  `StringType` literal and a `VarType`, which GCC/Clang report as a
-  "conditional expression is ambiguous" error. Use a variable plus `if`
-  instead (variables assigned both strings and map values are typed
-  `VarType`, which converts cleanly):
-  ```
-  var val;
-  val = spec[?"key"]
-  if (is_undefined(val))
-      val = ""
-  map[?"key"] = val
-  ```
-* **`/*` inside a `//` comment.** The CppGen lexer treats `/*` as a block
-  comment opener even inside a line comment, so a comment like
-  `// packs live in Data/Shaders/*.mishader` swallows the rest of the file
-  with a misleading "Unexpected end of function" error.

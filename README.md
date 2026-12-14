@@ -11,17 +11,17 @@
 
 **Mine-imator Reforged** — the community continuation of [Mine-imator](https://www.mineimator.com), the 3D movie maker based on the sandbox game Minecraft, with over 10 million downloads since its launch in 2012.
 
-This repository carries mbanders' **Mine-imator 2.0.2 Continuation Build** forward with Reforged's gold identity, automated cross-platform builds, and a self-service Minecraft asset pipeline — while staying true to the original.
+This repository carries the community continuation forward on top of the official **Mine-imator 2.1** source, with Reforged's gold identity, in-app video motion capture, installable shaders and addons, rig and content centers, automated cross-platform builds, and a self-service Minecraft asset pipeline — while staying true to the original.
 
 ## Versioning
 
 | Channel | Version | Date |
 |---|---|---|
-| Base Mine-imator | 2.0.2 | 2023.11.12 |
-| Continuation Build ([mbanders](https://github.com/mbandersmc/Mine-imator-2.0.2-Continuation-Build)) | 1.0.15 Alpha 1 | 2026.08.19 |
-| Bundled Minecraft assets | 26.3-snapshot-9 | 2026.08.14 |
+| Base Mine-imator | 2.1 Pre-release 1 | 2026.12.12 |
+| Reforged layer | 1.2.0 | — |
+| Bundled Minecraft assets | 26.4 | 2026.12.12 |
 
-The full in-app version reads `2.0.2 Continuation Build 1.0.15 (Alpha 1)`.
+The full in-app version reads `2.1 Reforged 1.2.0 (Pre-release 1)`.
 
 ## What's different in Reforged
 
@@ -39,7 +39,22 @@ The software is written using GameMaker Language and converted to a separate C++
 * **Convenience targets:** `make release`, `make cppgen`, `make assets`, `make check`
 * Full steps and requirements: see [BUILD.md](BUILD.md)
 
-You can open `GmProject/Mine-imator.yyp` directly in GameMaker on Windows (it may need to be converted), but to support all features you must build and run the C++ project.
+## GameMaker project
+
+You can open `GmProject/Mine-imator.yyp` directly in GameMaker-LTS2026 for development and debugging, but with the following restrictions:
+* Windows-only due to `.dll` dependencies for file operations, window handling, audio importing and movie exporting
+* Limitations with `sprite_add` and grayscale/tRNS chunks in transparent PNGs, affecting certain blocks, item and cloud textures found in Minecraft resource packs
+* Slower overall performance
+* No Minecraft world importer
+* No build/placement mode
+* No cached scenery loading
+* No drag-n-drop support for files into Mine-imator
+* No multi-window support for secondary views
+* No "Cancel" option when closing Mine-imator
+
+You will see "Project Directory Modified" warnings when running due to the "Shady.gml" shader plugin, disable this via File > Preferences > General Settings > Turn on "Automatically reload changed files".
+
+To support all features you must prepare and compile the C++ project — see [BUILD.md](BUILD.md).
 
 ## Releases
 

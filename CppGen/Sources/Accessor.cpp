@@ -2,7 +2,13 @@
 
 namespace CppGen
 {
-Accessor::Accessor(String name, List<Accessor::ArrayAccessor*> arrayAccessors, NullableList<Expression*> callParameters, Accessor* member, Token::Type addSubOp, int line) : Expression(line)
+Accessor::Accessor(
+	StringId name,
+	List<Accessor::ArrayAccessor*> arrayAccessors,
+	NullableList<Expression*> callParameters,
+	Accessor* member,
+	Token::Type addSubOp,
+	int line) : Expression(line)
 {
 	this->name = name;
 	this->arrayAccessors = arrayAccessors;
@@ -22,6 +28,24 @@ Accessor::Accessor(String name, List<Accessor::ArrayAccessor*> arrayAccessors, N
 	type = Type::Accessor;
 }
 
+DataType::CppType Accessor::numericArrayReadType()
+{
+	if (this->assignExpr == nullptr && this->arrayAccessors.size() == 1 &&
+		this->arrayAccessors[0]->type == DataType::Type::Array && Program::varTypeOverride.containsKey(this->name))
+	{
+		DataType::Assignment* array = Program::varTypeOverride[this->name]->getFirstAssignment(DataType::Type::Array);
+		if (array != nullptr && array->containerStorage != nullptr)
+		{
+			DataType::CppType cppType = array->containerStorage->cppType;
+			if (cppType == DataType::CppType::RealType ||
+				cppType == DataType::CppType::IntType ||
+				cppType == DataType::CppType::BoolType)
+				return cppType;
+		}
+	}
+	return DataType::CppType::VarType;
+}
+
 void Accessor::markAsAssign(Expression* expr)
 {
 	this->assignExpr = expr;
@@ -32,13 +56,17 @@ void Accessor::resolve(ResolveScope* scope)
 {
 	if (Program::enums.containsKey(this->name)) // Enums are always integer
 	{
+		if (this->nextInChain == nullptr)
+			Program::addSyntaxError("Enum " + String(this->name) + " used without a member in " + this->func->name + ":" + this->line);
 		this->resolvedType->reset(DataType::Type::Integer);
 		return;
 	}
 
 	this->resolvedType->reset();
 	Function* userFunction = getUserFunction(scope);
-	DataType::Type accessorType = DataType::Type::Array;
+	DataType::Type accessorType = this->arrayAccessors.size() > 0
+		? this->arrayAccessors[0]->type
+		: DataType::Type::Array;
 	Variable* var = nullptr;
 
 	// Function* call
@@ -51,6 +79,7 @@ void Accessor::resolve(ResolveScope* scope)
 			expr->resolve(scope->outsideChain()); // use outside scope for instance methods
 			inputTypeStorage.add(DataType(*expr->resolvedType));
 		}
+
 		NullableList<DataType*> inputTypes;
 		inputTypes.reserve(inputTypeStorage.size());
 		for (DataType& inputType : inputTypeStorage)
@@ -58,35 +87,40 @@ void Accessor::resolve(ResolveScope* scope)
 
 		if (userFunction != nullptr) // User function
 		{
-			if (scope->location->level == 0 && !userFunction->sameScopeFunctions.contains(this->func) && userFunction != this->func) // Make this function dependent if outside with()
+			// Make this function dependent if outside with()
+			if (scope->location->level == 0 &&
+				!userFunction->sameScopeFunctions.contains(this->func) &&
+				userFunction != this->func)
 				userFunction->sameScopeFunctions.add(this->func);
+
 			userFunction->resolve(ResolveScope(*scope, this->func->name, this->line), inputTypes, this->func, this->line);
+
 			if (scope->location->level == 0 && userFunction->hasInstanceVars)
 				this->func->assignFunctionScope(userFunction, this->func, this->line);
 
-			if (this->name == "new_obj") // new_obj(objName) returns reference<objName>
+			if (this->name == STR(new_obj)) // new_obj(objName) returns reference<objName>
 			{
 				if (this->callParameters.size() != 1 || this->callParameters[0]->type != Type::Accessor)
 				{
 					Console::writeLine("FATAL ERROR: Invalid input to new_obj() in {0}:{1}", this->func->name, this->line);
-					Environment::exit(1);
+					std::exit(1);
 				}
 
-				String objName = static_cast<Accessor*>(this->callParameters[0])->name;
+				StringId objName = static_cast<Accessor*>(this->callParameters[0])->name;
 				if (!Program::objects.containsKey(objName))
 				{
 					Console::writeLine("FATAL ERROR: Unknown object in new_obj() in {0}:{1}: {2}", this->func->name, this->line, objName);
-					Environment::exit(1);
+					std::exit(1);
 				}
 				this->resolvedType->reset(DataType::Type::Reference, objName);
 			}
 
-			else if (this->name == "array_add") // array_add(array<typeof arg>, arg/array>
+			else if (this->name == STR(array_add)) // array_add(array<typeof arg>, arg/array>
 			{
 				if (this->callParameters.size() < 2 || this->callParameters.size() > 3)
 				{
 					Console::writeLine("FATAL ERROR: Invalid input to array_add() in {0}:{1}", this->func->name, this->line);
-					Environment::exit(1);
+					std::exit(1);
 				}
 
 				DataType arrTypeStorage;
@@ -102,23 +136,16 @@ void Accessor::resolve(ResolveScope* scope)
 					static_cast<Accessor*>(this->callParameters[0])->markAsAssign(this);
 				this->resolvedType->reset(*userFunction->getReturnType());
 			}
+			else if (this->name == STR(save_id_find)) // Preserve dynamic object types when merging references
+				this->resolvedType->reset(DataType::Type::Reference, STR(any));
 
-			else if (this->name == "array") // array(arg0, arg1...) returns array<typeof args>
-			{
-				this->resolvedType->reset(DataType::Type::Array, DataType());
-				for (DataType* inputType : inputTypes)
-					this->resolvedType->assign(DataType(DataType::Type::Array, inputType), this->func, this->line);
-			}
-			else if (this->name == "save_id_find") // save_id_find returns unknown object
-				this->resolvedType->reset(DataType::Type::Reference, "");
-
-			else if (this->name == "ds_int_map_create") // ds_int_map_create returns IntMap
+			else if (this->name == STR(ds_int_map_create)) // ds_int_map_create returns IntMap
 				this->resolvedType->reset(DataType::Type::IntMap, DataType());
 
-			else if (this->name == "ds_string_map_create" || this->name == "json_load") // ds_string_map_create/json_load returns StringMap
+			else if (this->name == STR(ds_string_map_create) || this->name == STR(json_load)) // ds_string_map_create/json_load returns StringMap
 				this->resolvedType->reset(DataType::Type::StringMap, DataType());
 
-			else if (this->name == "test") // test(bool, arg1, arg2) returns typeof arg1
+			else if (this->name == STR(test)) // test(bool, arg1, arg2) returns typeof arg1
 				this->resolvedType->reset(*inputTypes[1]);
 
 			else
@@ -132,33 +159,39 @@ void Accessor::resolve(ResolveScope* scope)
 			if (!funcSign->varArgs && inputTypes.size() != funcSign->argTypes.size()) // Check argument match
 			{
 				Console::writeLine("FATAL ERROR: Argument count mismatch in {0}:{1}: {2}", this->func->name, this->line, this->name);
-				Environment::exit(1);
+				std::exit(1);
 			}
 
-			if (funcSign->needScope && scope->location->level == 0 && this->func->getScope() == "global") // GML* function needs scope, mark global function as any
-				this->func->assignScope("any", this->func, this->line);
+			if (funcSign->needScope && scope->location->level == 0 && this->func->getScope() == STR(global)) // GML* function needs scope, mark global function as any
+				this->func->assignScope(STR(any), this->func, this->line);
 
-			if (this->name == "array_create") // array_create(real, [arg]) returns array<typeof arg>
+			if (this->name == STR(array_create)) // array_create(real, [arg]) returns array<typeof arg>
 				if (inputTypes.size() > 1)
 					this->resolvedType->reset(DataType::Type::Array, inputTypes[1]);
 				else
 					this->resolvedType->reset(DataType::Type::Array, DataType());
 
-			else if (this->name == "array_length") // array_length returns int, don't apply arguments (since sub-arrays are the same type as array for ArrType)
+			else if (this->name == STR(array_length)) // array_length returns int, don't apply arguments (since sub-arrays are the same type as array for ArrType)
 			{
 				this->resolvedType->reset(DataType::Type::Integer);
 				if (this->callParameters[0]->type == Type::Accessor)
 					static_cast<Accessor*>(this->callParameters[0])->markAsAssign(this);
 			}
-
-			else if (this->name == "choose" || this->name == "max" || this->name == "min") // choose/min/max(arg0, arg1...) returns typeof args
+			else if (this->name == STR(array_push)) // array_push(array<typeof arg>, arg)
 			{
-				if (this->name != "choose")
+				this->callParameters[0]->applyType(scope, DataType(DataType::Type::Array, inputTypes[1]));
+				if (this->callParameters[0]->type == Type::Accessor)
+					static_cast<Accessor*>(this->callParameters[0])->markAsAssign(this);
+			}
+
+			else if (this->name == STR(choose) || this->name == STR(max) || this->name == STR(min)) // choose/min/max(arg0, arg1...) returns typeof args
+			{
+				if (this->name != STR(choose))
 					this->resolvedTypeCpp = DataType::CppType::RealType;
 				for (DataType* inputType : inputTypes)
 					this->resolvedType->assign(*inputType, this->func, this->line);
 			}
-			else if (this->name == "ds_list_add") // ds_list_add(list<typeof args>, arg0, arg1...)
+			else if (this->name == STR(ds_list_add)) // ds_list_add(list<typeof args>, arg0, arg1...)
 			{
 				DataType listType;
 				int i = 0;
@@ -167,13 +200,13 @@ void Accessor::resolve(ResolveScope* scope)
 						listType.assign(*inputType, this->func, this->line);
 				this->callParameters[0]->applyType(scope, DataType(DataType::Type::List, &listType));
 			}
-			else if (this->name == "ds_map_find_first" || this->name == "ds_map_find_next" || this->name == "ds_map_find_value") // ds_map_find_x(map<type>, [ key ]) returns type
+			else if (this->name == STR(ds_map_find_first) || this->name == STR(ds_map_find_next) || this->name == STR(ds_map_find_value)) // ds_map_find_x(map<type>, [ key ]) returns type
 			{
 				DataType::Assignment* mapAss = inputTypes[0]->getFirstAssignment(DataType::Type::AnyMap);
 				if (mapAss != nullptr)
 					this->resolvedType->assign(*mapAss->containerStorage, this->func, this->line);
 			}
-			else if (this->name == "ds_map_add") // ds_map_add(map<typeof arg>, key, arg)
+			else if (this->name == STR(ds_map_add)) // ds_map_add(map<typeof arg>, key, arg)
 			{
 				DataType mapType;
 				int i = 0;
@@ -182,7 +215,7 @@ void Accessor::resolve(ResolveScope* scope)
 						mapType.assign(*inputType, this->func, this->line);
 				this->callParameters[0]->applyType(scope, DataType(DataType::Type::AnyMap, &mapType));
 			}
-			else if (this->name == "ds_stack_push") // ds_stack_push(stack<typeof args>, arg0, arg1...)
+			else if (this->name == STR(ds_stack_push)) // ds_stack_push(stack<typeof args>, arg0, arg1...)
 			{
 				DataType stackType;
 				int i = 0;
@@ -191,19 +224,10 @@ void Accessor::resolve(ResolveScope* scope)
 						stackType.assign(*inputType, this->func, this->line);
 				this->callParameters[0]->applyType(scope, DataType(DataType::Type::Stack, &stackType));
 			}
-			else if (this->name == "ds_grid_set") // ds_grid_set(grid<typeof arg>, real, real, arg)
-				this->callParameters[0]->applyType(scope, DataType(DataType::Type::Grid, inputTypes[3]));
-
-			else if (this->name == "ds_grid_get") // ds_grid_get(grid<type>, x, y) returns type
-			{
-				DataType::Assignment* mapAss = inputTypes[0]->getFirstAssignment(DataType::Type::Grid);
-				if (mapAss != nullptr)
-					this->resolvedType->assign(*mapAss->containerStorage, this->func, this->line);
-			}
-			else if (this->name == "ds_list_copy" || this->name == "ds_map_copy") // ds_x_copy(ds1, typeof ds1)
+			else if (this->name == STR(ds_list_copy) || this->name == STR(ds_map_copy)) // ds_x_copy(ds1, typeof ds1)
 				this->callParameters[0]->applyType(scope, *inputTypes[1]);
 
-			else if (this->name == "shader_set_uniform_f" || this->name == "shader_set_uniform_i") // shader_set_uniform_f(real, real0, real1...)
+			else if (this->name == STR(shader_set_uniform_f) || this->name == STR(shader_set_uniform_i)) // shader_set_uniform_f(real, real0, real1...)
 			{
 				for (Expression* expr : this->callParameters)
 					expr->applyType(scope, DataType::scalar(DataType::Type::Real));
@@ -219,15 +243,15 @@ void Accessor::resolve(ResolveScope* scope)
 		else if (this->previousInChain == nullptr) // Missing function
 		{
 			Console::writeLine("FATAL ERROR: Missing function {2} in {0}:{1}", this->func->name, this->line, this->name);
-			Environment::exit(1);
+			std::exit(1);
 			return;
 		}
 	}
 
 	else if (Program::objects.containsKey(this->name))
 	{
-		if (this->name == "app") // Pointer to app instance (_app in C++)
-			this->resolvedType->reset(DataType::Type::Reference, "app");
+		if (this->name == STR(app)) // Pointer to app instance (_app in C++)
+			this->resolvedType->reset(DataType::Type::Reference, STR(app));
 
 		else // Object* reference as integer id
 			this->resolvedType->reset(DataType::Type::Integer);
@@ -237,8 +261,8 @@ void Accessor::resolve(ResolveScope* scope)
 	{
 		if (Accessor::resolveFunctionReferences) // Resolve after first pass in any scope
 		{
-			userFunction->assignScope("any", this->func, this->line);
-			userFunction->resolve(ResolveScope(ResolveScope("any"), this->func->name, this->line), nullptr, this->func, this->line);
+			userFunction->assignScope(STR(any), this->func, this->line);
+			userFunction->resolve(ResolveScope(ResolveScope(STR(any)), this->func->name, this->line), nullptr, this->func, this->line);
 		}
 		this->resolvedType->reset(DataType::Type::Integer);
 	}
@@ -247,20 +271,23 @@ void Accessor::resolve(ResolveScope* scope)
 			 Program::sprites.containsKey(this->name)) // Resource reference, treat as integer
 		this->resolvedType->reset(DataType::Type::Integer);
 
-	else if (this->name == "id" || this->name == "self") // Scope reference
+	else if (this->name == STR(id) || this->name == STR(self)) // Scope reference
 	{
 		if (scope->location->level == 0 && this->previousInChain == nullptr) // Update function scope if outside with()
 			this->func->assignScope(scope->current, this->func, this->line, true);
 		if (Program::objects.containsKey(scope->currentInChain))
 			this->resolvedType->reset(DataType::Type::Reference, scope->currentInChain);
 	}
-	else if (this->name == "other") // Previous scope reference
+	else if (this->name == STR(other)) // Previous scope reference
 	{
 		this->resolvedType->reset(DataType::Type::Reference, scope->previous);
 		if (scope->location->level == 1)
+		{
 			this->func->hasInstanceVars = true;
+			this->func->assignScope(scope->previous, this->func, this->line);
+		}
 	}
-	else if (this->name == "object_index") // Type name
+	else if (this->name == STR(object_index)) // Type name
 		this->resolvedType->reset(DataType::Type::Integer);
 
 	else // Variable* reference
@@ -285,8 +312,7 @@ void Accessor::resolve(ResolveScope* scope)
 			// Try to find container type
 			if (this->arrayAccessors.size() > 0)
 			{
-				accessorType = this->arrayAccessors[0]->type;
-				this->resolvedType->reset(accessorType, DataType()); // Get type from accessor value
+				DataType inferredContainerType;
 
 				if (accessorType == DataType::Type::AnyMap) // Get map type
 				{
@@ -302,22 +328,30 @@ void Accessor::resolve(ResolveScope* scope)
 				else if (this->arrayAccessors[0]->expr->type == Type::Accessor) // Get vector/matrix
 				{
 					Accessor* expr1 = static_cast<Accessor*>(this->arrayAccessors[0]->expr);
-					if (expr1->name.startsWith("PATH_"))
-					{
-						accessorType = DataType::Type::Array;
-						this->resolvedType->reset(DataType::Type::Variant);
-					}
-					else if (expr1->name == "X" || expr1->name == "Y" || expr1->name == "Z" || expr1->name == "W") // Vector
+					if (expr1->name == STR(X) || expr1->name == STR(Y) || expr1->name == STR(Z) || expr1->name == STR(W)) // Vector
 					{
 						accessorType = DataType::Type::Vector;
 						this->resolvedType->reset(DataType::Type::Vector, DataType(DataType::Type::Real));
 					}
-					else if (expr1->name == "MAT_X" || expr1->name == "MAT_Y" || expr1->name == "MAT_Z") // Matrix
+					else if (expr1->name == STR(MAT_X) || expr1->name == STR(MAT_Y) || expr1->name == STR(MAT_Z)) // Matrix
 					{
 						accessorType = DataType::Type::Matrix;
 						this->resolvedType->reset(DataType::Type::Matrix, DataType(DataType::Type::Real));
 					}
+					else if (String(expr1->name).startsWith("PATH_"))
+					{
+						accessorType = DataType::Type::Array;
+						this->resolvedType->reset(DataType::Type::Variant);
+					}
 				}
+
+				// Preserve every level in mixed accessors, such as array[i][|j]
+				for (int i = static_cast<int>(this->arrayAccessors.size()) - 1; i >= 0; i--)
+				{
+					DataType::Type containerRawType = i == 0 ? accessorType : this->arrayAccessors[i]->type;
+					inferredContainerType = DataType(containerRawType, &inferredContainerType);
+				}
+				this->resolvedType->reset(inferredContainerType);
 			}
 
 			if (this->arrayAccessors.size() > 0) // Convert to array/ds if not container
@@ -343,46 +377,63 @@ void Accessor::resolve(ResolveScope* scope)
 		// Has accessors
 		if (this->arrayAccessors.size() > 0)
 		{
-			for (ArrayAccessor* acc : this->arrayAccessors) // Resolve accessors
+			bool returnsRealReference = this->arrayAccessors.size() == 1 &&
+				(this->resolvedType->cppType == DataType::CppType::VecType ||
+				 this->resolvedType->cppType == DataType::CppType::MatrixType);
+
+			for (int i = 0; i < static_cast<int>(this->arrayAccessors.size()); i++) // Resolve accessors
 			{
+				ArrayAccessor* acc = this->arrayAccessors[i];
+				DataType::Type currentAccessorType = i == 0 ? accessorType : acc->type;
 				acc->expr->resolve(scope->outsideChain());
-				if (accessorType != DataType::Type::AnyMap) // Array accessors should be integers
+				if (!DataType::isRawTypeMap(currentAccessorType)) // Array/list accessors should be integers
 					acc->expr->applyType(scope->outsideChain(), DataType::scalar(DataType::Type::Integer));
+
+				if (this->resolvedType->isContainer()) // Get type from the current container
+				{
+					List<DataType::Assignment> assignments = this->resolvedType->assignments;
+					this->resolvedType->reset();
+
+					for (DataType::Assignment& ass : assignments)
+					{
+						if (currentAccessorType == ass.rawType ||
+							(DataType::isRawTypeMap(currentAccessorType) && DataType::isRawTypeMap(ass.rawType)) ||
+							(currentAccessorType == DataType::Type::Array && DataType::isRawTypeArray(ass.rawType)))
+							this->resolvedType->assign(*ass.containerStorage, this->func, this->line);
+					}
+
+					if (this->resolvedType->isUnknown())
+						this->resolvedType->reset(DataType::Type::Variant);
+				}
+				else if (this->resolvedType->assignments.size() == 1 &&
+						 this->resolvedType->assignments[0].rawType == DataType::Type::Variant)
+				{
+					this->resolvedType->reset(DataType::Type::Variant);
+				}
+				else
+				{
+					Program::addSyntaxError("Used [] on non-container type " + String(this->name) + " in " + String(this->func->name) + ":" + this->line);
+					this->resolvedType->reset(DataType::Type::Variant);
+				}
 			}
 
 			if (var != nullptr && this->arrayAccessors[0]->isReference && this->assignExpr != nullptr)
 				var->markReference();
 
-			// Check if Value() is used
-			if (this->resolvedType->cppType != DataType::CppType::VecType && this->resolvedType->cppType != DataType::CppType::MatrixType)
-				this->resolvedTypeCpp = DataType::CppType::VarType;
-
-			if (this->resolvedType->isContainer()) // Get type from array/ds container
+			// Propagate explicitly typed array elements to local variables as well as emitted reads
+			if (!returnsRealReference)
 			{
-				List<DataType::Assignment> assignments = this->resolvedType->assignments;
-				this->resolvedType->reset(); // Reset type
-
-				for (DataType::Assignment& ass : assignments) // Assign all container types that match the accessors
-				{
-					if (accessorType == ass.rawType ||
-						(accessorType == DataType::Type::AnyMap && DataType::isRawTypeMap(ass.rawType)) ||
-						(accessorType == DataType::Type::Array && DataType::isRawTypeArray(ass.rawType)))
-						this->resolvedType->assign(*ass.containerStorage, this->func, this->line);
-				}
-
-				if (this->resolvedType->isUnknown()) // ds[unknown] -> variant
-					this->resolvedType->reset(DataType::Type::Variant);
-
+				this->resolvedTypeCpp = numericArrayReadType();
+				if (this->resolvedTypeCpp != DataType::CppType::VarType)
+					this->resolvedType->reset(*Program::varTypeOverride[this->name]->getFirstAssignment(DataType::Type::Array)->containerStorage);
 			}
-			else
-				Program::addSyntaxError("Used [] on non-container type " + this->name + " in " + this->func->name + ":" + this->line);
 		}
 	}
 
 	if (this->nextInChain != nullptr) // Resolve next in chain recursively
 	{
-		String nextInChainScope = getNextInChainScope(scope);
-		if (nextInChainScope == "any")
+		StringId nextInChainScope = getNextInChainScope(scope);
+		if (nextInChainScope == STR(any))
 		{
 			CodeObject::unknownScopes++;
 			this->resolvedType->reset();
@@ -407,8 +458,8 @@ bool Accessor::applyType(ResolveScope* scope, const DataType& inputType)
 	bool changed = false;
 	if (this->nextInChain != nullptr)  // Apply to next in chain only
 	{
-		String nextInChainScope = getNextInChainScope(scope);
-		if (nextInChainScope == "any")
+		StringId nextInChainScope = getNextInChainScope(scope);
+		if (nextInChainScope == STR(any))
 		{
 			CodeObject::unknownScopes++;
 			if (!Accessor::resolveUnknownScope)
@@ -422,7 +473,10 @@ bool Accessor::applyType(ResolveScope* scope, const DataType& inputType)
 	std::optional<DataType> containerType;
 	if (this->arrayAccessors.size() > 0) // Convert to container type
 	{
-		containerType.emplace(this->arrayAccessors[0]->type, &inputType);
+		DataType nestedType(inputType);
+		for (int i = static_cast<int>(this->arrayAccessors.size()) - 1; i >= 0; i--)
+			nestedType = DataType(this->arrayAccessors[i]->type, &nestedType);
+		containerType.emplace(std::move(nestedType));
 		appliedType = &*containerType;
 	}
 
@@ -452,23 +506,131 @@ bool Accessor::applyType(ResolveScope* scope, const DataType& inputType)
 	return changed;
 }
 
+// Returns whether a C++ argument is a non-variant value or const reference, initialized by copying from a borrowed array element
+static bool cppArgIsTypedValue(std::string type)
+{
+	size_t defaultPos = type.find('=');
+	if (defaultPos != std::string::npos)
+		type = type.substr(0, defaultPos);
+
+	if (type.find("VarType") != std::string::npos || type.find("VarArgs") != std::string::npos || type.find("ArrType") != std::string::npos)
+		return false;
+
+	if (type.find('&') != std::string::npos && type.find("const") == std::string::npos)
+		return false;
+
+	for (const char* typed : { "RealType", "IntType", "BoolType", "StringType", "VecType", "MatrixType" })
+		if (type.find(typed) != std::string::npos)
+			return true;
+
+	return false;
+}
+
+// Returns whether argument arg of a call receives a typed copy, so an array element argument can be read with ValueRef()
+static bool argumentIsTypedValue(Function* targetFunc, GML::FunctionSignature* funcSign, const List<Variable*>& args, int arg)
+{
+	if (funcSign != nullptr)
+	{
+		if (funcSign->varArgs || arg >= static_cast<int>(funcSign->argTypes.size()))
+			return false;
+
+		switch (funcSign->argTypes[arg]->cppType)
+		{
+			case DataType::CppType::RealType:
+			case DataType::CppType::IntType:
+			case DataType::CppType::BoolType:
+			case DataType::CppType::StringType:
+			case DataType::CppType::VecType:
+			case DataType::CppType::MatrixType:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	if (targetFunc == nullptr || targetFunc->varArgs)
+		return false;
+
+	// Separate C++ implementations declare their own signature, which may differ from the GML argument types
+	if (targetFunc->isCppSeparate)
+	{
+		const std::string& header = targetFunc->cppSeparateHeader;
+		size_t start = header.find('('), end = header.rfind(')');
+		if (start == std::string::npos || end == std::string::npos || end <= start)
+			return false;
+
+		std::vector<std::string> headerArgs;
+		std::string current;
+		int depth = 0;
+		for (size_t i = start + 1; i < end; i++)
+		{
+			char c = header[i];
+			if (c == '(' || c == '<')
+				depth++;
+			else if (c == ')' || c == '>')
+				depth--;
+
+			if (c == ',' && depth == 0)
+			{
+				headerArgs.push_back(current);
+				current.clear();
+			}
+			else
+				current += c;
+		}
+		if (current.find_first_not_of(" 	") != std::string::npos)
+			headerArgs.push_back(current);
+
+		if (!headerArgs.empty() && headerArgs[0].find("Scope") != std::string::npos)
+			headerArgs.erase(headerArgs.begin());
+
+		if (arg >= static_cast<int>(headerArgs.size()))
+			return false;
+
+		return cppArgIsTypedValue(headerArgs[arg]);
+	}
+
+	if (arg >= static_cast<int>(args.size()) || args[arg]->isReference)
+		return false;
+
+	switch (args[arg]->type->cppType)
+	{
+		case DataType::CppType::RealType:
+		case DataType::CppType::IntType:
+		case DataType::CppType::BoolType:
+		case DataType::CppType::StringType:
+		case DataType::CppType::VecType:
+		case DataType::CppType::MatrixType:
+			return true;
+		default:
+			return false;
+	}
+}
+
 String Accessor::toCpp(ResolveScope* scope)
 {
 	String cpp = "";
 	if (Program::enums.containsKey(this->name)) // Enum (with prefix)
+	{
+		if (this->nextInChain == nullptr)
+		{
+			Program::addSyntaxError("Enum " + String(this->name) + " used without a member in " + this->func->name + ":" + this->line);
+			return "0";
+		}
 		return nameToCpp(this->name) + "_" + nameToCpp(this->nextInChain->name);
+	}
 
 	// external_call(name, [args...])
-	if (this->name == "external_call" && this->callParameters != nullptr && this->callParameters.size() > 0)
+	if (this->name == STR(external_call) && this->callParameters != nullptr && this->callParameters.size() > 0)
 	{
 		Accessor* callAcc = static_cast<Accessor*>(this->callParameters[0]);
 		if (!Program::externalFunctions.containsKey(callAcc->name))
 		{
-			Program::syntaxErrors.add("external_call on unknown function " + callAcc->name + " in " + this->func->name + ":" + this->line);
+			Program::syntaxErrors.add("external_call on unknown function " + String(callAcc->name) + " in " + this->func->name + ":" + this->line);
 			return "";
 		}
 
-		String callCpp = callAcc->name + "(";
+		String callCpp = String(callAcc->name) + "(";
 		for (int i = 1; i < static_cast<int>(this->callParameters.size()); i++)
 			callCpp += (i > 1 ? ", " : "") + this->callParameters[i]->toCpp(scope);
 		callCpp += ")";
@@ -476,43 +638,43 @@ String Accessor::toCpp(ResolveScope* scope)
 	}
 
 	// ord("X") -> (int)'X'
-	if (this->name == "ord" && this->callParameters.size() > 0 && this->callParameters[0]->type == Type::Value)
+	if (this->name == STR(ord) && this->callParameters.size() > 0 && this->callParameters[0]->type == Type::Value)
 	{
 		ExpressionValue* value = static_cast<ExpressionValue*>(this->callParameters[0]);
 		if (value->valueType == Token::Type::String)
-			return "(IntType)'" + value->value + "'";
+			return "(IntType)'" + String(value->value) + "'";
 	}
 
 	// current_time -> current_time()
-	if (this->name == "current_time")
+	if (this->name == STR(current_time))
 		return "current_time()";
 
 	// new_obj(objName) -> (new objName)->id
-	if (this->name == "new_obj")
-		return "(new " + static_cast<Accessor*>(this->callParameters[0])->name + ")->id";
+	if (this->name == STR(new_obj))
+		return "(new " + String(((Accessor*)this->callParameters[0])->name) + ")->id";
 
 	// test(bool, val1, val2) -> ((bool) ? val1 : val2)
-	if (this->name == "test")
+	if (this->name == STR(test))
 		return "(" + toTernaryCpp(scope, this->callParameters[0], this->callParameters[1], this->callParameters[2]) + ")";
 
 	if (Program::sprites.containsKey(this->name) ||
 		Program::shaders.containsKey(this->name)) // Convert resource names to integer id
-		return "ID_" + this->name;
+		return "ID_" + String(this->name);
 
 	bool funcInstance = false;
-	if (this->name != "app" && Program::objects.containsKey(this->name)) // Objects to integer id (except app and new expresisons)
+	if (this->name != STR(app) && Program::objects.containsKey(this->name)) // Objects to integer id (except app and new expresisons)
 	{
 		if (Program::objects[this->name]->isStruct)
 			funcInstance = true;
 		else
-			return "ID_" + this->name;
+			return "ID_" + String(this->name);
 	}
 
 	if (!this->lastToCppScopeSet && this->nextInChain != nullptr) // Generate C++ in chain from last to first on first call
 	{
 		this->lastToCppScope = *scope; // Save scope
 		this->lastToCppScopeSet = true;
-		String nextInChainScope = getNextInChainScope(scope);
+		StringId nextInChainScope = getNextInChainScope(scope);
 		cpp = this->nextInChain->toCpp(scope->nextInChain(nextInChainScope));
 		this->needLtZero = this->nextInChain->needLtZero;
 		this->writtenType = this->nextInChain->writtenType;
@@ -521,30 +683,32 @@ String Accessor::toCpp(ResolveScope* scope)
 
 	if (this->lastToCppScopeSet) // Restore scope
 		scope = &this->lastToCppScope;
+	
+	ResolveScope argumentScope = scope->outsideChain();
 
 	bool thisPtrValid = (scope->location->level == 0 && this->func->structObject != nullptr); // In struct method outside any with()
 
-	if (this->name == "app") // app instance id
+	if (this->name == STR(app)) // app instance id
 		return this->appToId ? "global::_app->id" : "ID_app";
 
-	if (this->name == "other") // other instance id
+	if (this->name == STR(other)) // other instance id
 		return "self.otherId";
 
-	if (this->name == "id" || this->name == "self" || this->name == "object_index") // id/object_index
+	if (this->name == STR(id) || this->name == STR(self) || this->name == STR(object_index)) // id/object_index
 	{
 		if (this->previousInChain != nullptr)
 		{
-			if (this->name == "object_index") // Get assetId from chain
+			if (this->name == STR(object_index)) // Get assetId from chain
 				return "Obj(" + this->previousInChain->toCpp(scope) + ")->subAssetId";
 			else
 				return this->previousInChain->toCpp(scope); // Previous chain should give an int for the id
 		}
 		else
 		{
-			String mem = (this->name == "object_index" ? "subAssetId" : "id");
+			String mem = (this->name == STR(object_index) ? "subAssetId" : "id");
 			if (thisPtrValid)
 				return mem;
-			else if (scope->current == "app")
+			else if (scope->current == STR(app))
 				return "global::_app->" + mem;
 			else
 				return "self->" + mem;
@@ -558,8 +722,9 @@ String Accessor::toCpp(ResolveScope* scope)
 	String parCpp = "";
 	bool parenthesis = true;
 	String accessorFunc = "";
+	bool borrowArray = false;
 
-	if (GML::constants.containsKey(this->name) || GML::keywords.contains(this->name) || this->name == "argument" || this->name == "argument_count") // GML* Keyword
+	if (GML::constants.containsKey(this->name) || GML::keywords.contains(this->name) || this->name == STR(argument) || this->name == STR(argument_count)) // GML* Keyword
 		cpp += nameToCpp(this->name);
 
 	else if (GML::variables.containsKey(this->name)) // Global GML* variable
@@ -569,17 +734,17 @@ String Accessor::toCpp(ResolveScope* scope)
 			cpp = "DsMap(" + cpp + ")";
 	}
 
-	else if (this->name != "argument" && this->name != "argument_count" && this->name.startsWith("argument")) // argument0..15
+	else if (this->name.id() >= STR(argument0) && this->name.id() <= STR(argument15))
 	{
-		int argNum = Convert::toInt32(this->name.replace("argument", ""));
+		int argNum = this->name.id() - STR(argument0);
 		if (argNum >= 0 && static_cast<int>(this->func->vars.size()) > argNum && this->func->vars[argNum]->line == 0)
 			cpp += this->func->vars[argNum]->name;
 		else
-			Program::addSyntaxError("Invalid " + this->name + " in " + this->func->name + ":" + this->line);
+			Program::addSyntaxError("Invalid " + String(this->name) + " in " + this->func->name + ":" + this->line);
 	}
 	else if (GML::functions.containsKey(this->name)) // GML* function
 	{
-		if (this->name == "ds_map_create" && this->assignedTo != nullptr) // Convert map creation to specific map type
+		if (this->name == STR(ds_map_create) && this->assignedTo != nullptr) // Convert map creation to specific map type
 		{
 			DataType::Type varMapType = this->assignedTo->type->getMapType();
 			if (varMapType == DataType::Type::IntMap)
@@ -599,26 +764,19 @@ String Accessor::toCpp(ResolveScope* scope)
 	else if (Program::functions.containsKey(this->name)) // User script
 	{
 		if (this->callParameters == nullptr) // Script name, convert to integer id
-			return "ID_" + this->name;
+			return "ID_" + String(this->name);
 
 		targetFunc = Program::functions[this->name];
 		varArgs = targetFunc->varArgs;
 
-		if (this->name == "array") // array(args) -> ArrType::From({ args })
-		{
-			if (this->callParameters.size() == 0) // array() -> ArrType()
-				return "ArrType()";
-			cpp += "ArrType::From";
-		}
-		else
-			cpp += nameToCpp(this->name);
+		cpp += nameToCpp(this->name);
 	}
 
 	else if (scopeObj != nullptr && scopeObj->instanceFunctions.containsKey(this->name)) // Instance function
 	{
 		targetFunc = scopeObj->instanceFunctions[this->name];
-		if (this->previousInChain != nullptr && this->previousInChain->name != "self") // Ptr from chain
-			cpp += "ObjType(" + scopeObj->name + ", " + this->previousInChain->toCpp(scope) + ")->";
+		if (this->previousInChain != nullptr && this->previousInChain->name != STR(self)) // Ptr from chain
+			cpp += "ObjType(" + String(scopeObj->name) + ", " + this->previousInChain->toCpp(scope) + ")->";
 		cpp += nameToCpp(this->name);
 		funcInstance = true;
 	}
@@ -656,13 +814,13 @@ String Accessor::toCpp(ResolveScope* scope)
 		if (var != nullptr)
 		{
 			this->writtenType = var->type;
-			if (var->scope == "app") // App
+			if (var->scope == STR(app)) // App
 				cpp += "global::_app->" + nameToCpp(this->name);
 
-			else if (scopeObj != nullptr && this->previousInChain != nullptr && this->previousInChain->name != "app" && this->previousInChain->name != "self") // Ptr from chain
-				cpp += "ObjType(" + scopeObj->name + ", " + this->previousInChain->toCpp(scope) + ")->" + nameToCpp(this->name);
+			else if (scopeObj != nullptr && this->previousInChain != nullptr && this->previousInChain->name != STR(app) && this->previousInChain->name != STR(self)) // Ptr from chain
+				cpp += "ObjType(" + String(scopeObj->name) + ", " + this->previousInChain->toCpp(scope) + ")->" + nameToCpp(this->name);
 
-			else if (var->scope == "global") // Global/Macro
+			else if (var->scope == STR(global)) // Global/Macro
 			{
 				if (!Program::macros.containsKey(this->name))
 					cpp += "global::";
@@ -672,6 +830,8 @@ String Accessor::toCpp(ResolveScope* scope)
 			else if (var->scope == this->func->name || (thisPtrValid && var->scope == this->func->structObject->name)) // Instance (with same scope)
 			{
 				cpp += nameToCpp(this->name);
+				borrowArray = var->line == 0 && this->func->constRefArgs.contains(this->name) &&
+					this->writtenType->cppType == DataType::CppType::ArrType && this->assignExpr == nullptr;
 				if (var->isReference) // Get array/vector/matrix reference
 				{
 					if (this->assignExpr != nullptr) // arr[@i] = x
@@ -700,11 +860,10 @@ String Accessor::toCpp(ResolveScope* scope)
 		}
 
 		// Check if > 0 is needed in conditions
-		if (!Program::macros.containsKey(this->name))
-			if (this->writtenType->cppType == DataType::CppType::IntType ||
-				this->writtenType->cppType == DataType::CppType::RealType ||
-				this->writtenType->cppType == DataType::CppType::VarType)
-				this->needLtZero = true;
+		this->needLtZero = !Program::macros.containsKey(this->name) &&
+			(this->writtenType->cppType == DataType::CppType::IntType ||
+			 this->writtenType->cppType == DataType::CppType::RealType ||
+			 this->writtenType->cppType == DataType::CppType::VarType);
 
 		if (macroName != "") // Create macro
 		{
@@ -713,6 +872,10 @@ String Accessor::toCpp(ResolveScope* scope)
 			else // Id from Scope variable
 				cpp += "s" + macroName + "(" + nameToCpp(this->name) + ")";
 		}
+		
+		// References belong to the entry scope, never another instance or with scope
+		if (scope->location->level == 0 && this->previousInChain == nullptr && this->func->arrRefs.contains(this->name))
+			cpp = "_cppArrRef_" + nameToCpp(this->name);
 
 		if (this->arrayAccessors.size() == 1)
 		{
@@ -738,13 +901,26 @@ String Accessor::toCpp(ResolveScope* scope)
 						cpp = "DsList(" + cpp + ")";
 					else if (dsType == DataType::Type::AnyMap)
 						cpp = "DsMap(" + cpp + ")";
-					else if (dsType == DataType::Type::Grid)
-						cpp = "DsGrid(" + cpp + ")";
 				}
 
 				// Prefer .Value(index/key) const for read-only
 				if (this->assignExpr == nullptr)
 					accessorFunc = "Value";
+				
+				// Explicit numeric array types opt into reads without variant copies
+				if (accessorFunc == "Value" && dsType == DataType::Type::Array &&
+					this->writtenType->cppType == DataType::CppType::ArrType && Program::varTypeOverride.containsKey(this->name))
+				{
+					switch (numericArrayReadType())
+					{
+						case DataType::CppType::RealType: accessorFunc = "RealValue"; this->needLtZero = true; break;
+						case DataType::CppType::IntType: accessorFunc = "IntValue"; this->needLtZero = true; break;
+						case DataType::CppType::BoolType: accessorFunc = "BoolValue"; break;
+						default: break;
+					}
+				}
+				if (accessorFunc == "Value" && dsType == DataType::Type::Array && (borrowArray || (this->borrowArgument && this->writtenType->cppType == DataType::CppType::ArrType)))
+					accessorFunc = "ValueRef";
 			}
 		}
 	}
@@ -755,28 +931,28 @@ String Accessor::toCpp(ResolveScope* scope)
 		if (parenthesis)
 			parCpp += "(";
 
-		String funcScope = "global";
+		StringId funcScope = STR(global);
 		if (targetFunc != nullptr)
 			funcScope = targetFunc->getScope();
 		else if (funcSign != nullptr && funcSign->needScope)
-			funcScope = "any";
+			funcScope = STR(any);
 
-		if (funcScope != "global" && funcScope != "app" && !funcInstance) // Send in scope for non-global/non-instance
+		if (funcScope != STR(global) && (funcScope != STR(app) || (targetFunc != nullptr && targetFunc->isCppSeparate)) && !funcInstance) // Send in scope for non-global/non-instance
 		{
 			if (thisPtrValid || scope->current != funcScope) // Make new scope
 			{
 				String scopeType, scopeArgs = "self";
 
-				if (funcScope != "any") // Scope<T> struct
+				if (funcScope != STR(any)) // Scope<T> struct
 				{
-					scopeType = "<" + funcScope + ">";
+					scopeType = "<" + String(funcScope) + ">";
 					if (thisPtrValid && this->func->structObject->name == funcScope) // Get this pointer (if it matches T)
 						scopeArgs = "this";
 				}
 				else // ScopeAny struct
 				{
 					scopeType = "Any"; ;
-					if (scope->current == "app" && funcSign != nullptr && funcSign->needScope) // Send global app into GM function
+					if (scope->current == STR(app) && funcSign != nullptr && funcSign->needScope) // Send global app into GM function
 						scopeArgs = "global::_app->id";
 					else if (thisPtrValid)
 						scopeArgs = "this->id";
@@ -794,7 +970,7 @@ String Accessor::toCpp(ResolveScope* scope)
 		{
 			if (p > 0)
 				parCpp += ", ";
-			parCpp += toExpressionArrayCpp(scope, this->callParameters);
+			parCpp += toExpressionArrayCpp(argumentScope, this->callParameters);
 		}
 		else // Fixed arguments
 		{
@@ -808,16 +984,79 @@ String Accessor::toCpp(ResolveScope* scope)
 				if (this->callParameters.size() > args.size() && targetFunc->cppSeparateHeader == "")
 				{
 					Console::writeLine("FATAL ERROR: Invalid argument count for {2} in {0}:{1}", this->func->name, this->line, targetFunc->name);
-					Environment::exit(1);
+					std::exit(1);
+				}
+			}
+
+			bool isArrayPush = (this->name == STR(array_push) && this->callParameters.size() == 2);
+			bool isArrayAdd = (this->name == STR(array_add) && this->callParameters.size() >= 2);
+			if ((isArrayPush || isArrayAdd) && this->nextInChain == nullptr && this->arrayAccessors.empty())
+			{
+				Expression* arrExpr = this->callParameters[0];
+				Expression* valExpr = this->callParameters[1];
+				bool directAppend = isArrayPush ||
+					(this->callParameters.size() >= 3 && this->callParameters[2]->isFalseLiteral()) ||
+					(this->callParameters.size() == 2 &&
+					 valExpr->resolvedType->cppType != DataType::CppType::ArrType &&
+					 valExpr->resolvedType->cppType != DataType::CppType::VarType);
+
+				if (directAppend &&
+					(arrExpr->resolvedType->cppType == DataType::CppType::ArrType ||
+					 arrExpr->resolvedType->cppType == DataType::CppType::VarType))
+				{
+					Accessor* refAcc = arrExpr->unwrapTailAccessor();
+					if (refAcc != nullptr && refAcc->arrayAccessors.size() > 0)
+						refAcc->markAsAssign(this);
+					String arrCpp = arrExpr->toCpp(argumentScope);
+					String valCpp = valExpr->toCpp(argumentScope);
+
+					// Member macros and container elements can emit variants despite an inferred array type
+					DataType::CppType arrCppType = arrExpr->getResolvedCppType();
+					if (refAcc != nullptr)
+					{
+						if (refAcc->arrayAccessors.size() > 0)
+							arrCppType = DataType::CppType::VarType;
+						else if (refAcc->callParameters == nullptr)
+							arrCppType = refAcc->writtenType->cppType;
+					}
+					if (arrCppType == DataType::CppType::ArrType)
+						return arrCpp + ".Append(" + valCpp + ")";
+					return arrCpp + ".Arr().Append(" + valCpp + ")";
 				}
 			}
 
 			int arg = 0;
 			for (Expression* expr : this->callParameters)
 			{
-				String exprCpp = expr->toCpp(scope);
-				if ((targetFunc != nullptr && arg < static_cast<int>(args.size()) && args[arg]->isReference) ||
-					(funcSign != nullptr && funcSign->varCreateRef && arg < static_cast<int>(funcSign->argTypes.size()) && funcSign->argTypes[arg]->isCppVarType())) // Use reference of expression
+				// Const array arguments can report their size without a mutable reference wrapper
+				if (this->name == STR(array_length) && expr->type == Type::Accessor)
+				{
+					Accessor* array = static_cast<Accessor*>(expr);
+					Variable* var = Program::findVariable(argumentScope.current, array->name, this->func, *argumentScope.location, this->line);
+					if (array->nextInChain == nullptr && array->callParameters == nullptr && array->arrayAccessors.empty() &&
+						var != nullptr && var->scope == this->func->name && var->line == 0 &&
+						var->type->cppType == DataType::CppType::ArrType && this->func->constRefArgs.contains(array->name))
+						return array->toCpp(argumentScope) + ".Size()";
+				}
+
+				bool createRef = (targetFunc != nullptr && arg < static_cast<int>(args.size()) && args[arg]->isReference) ||
+					(funcSign != nullptr && funcSign->varCreateRef && arg < static_cast<int>(funcSign->argTypes.size()) && funcSign->argTypes[arg]->isCppVarType()) ||
+					(this->name == STR(array_push) && arg == 0);
+				if (createRef)
+				{
+					// Reference arguments must access the stored element rather than a Value copy
+					if (Accessor* refAcc = expr->unwrapTailAccessor(); refAcc != nullptr && refAcc->arrayAccessors.size() > 0)
+						refAcc->markAsAssign(this);
+				}
+				else if (argumentIsTypedValue(targetFunc, funcSign, args, arg))
+				{
+					// Typed arguments are converted from the borrowed element before the call, avoiding a variant copy
+					if (Accessor* valueAcc = expr->unwrapTailAccessor();
+						valueAcc != nullptr && valueAcc->arrayAccessors.size() == 1 && valueAcc->callParameters == nullptr && valueAcc->assignExpr == nullptr)
+						valueAcc->borrowArgument = true;
+				}
+				String exprCpp = expr->toCpp(argumentScope);
+				if (createRef)
 					exprCpp = "VarType::CreateRef(" + exprCpp + ")";
 
 				parCpp += (p++ > 0 ? ", " : "");
@@ -847,19 +1086,51 @@ String Accessor::toCpp(ResolveScope* scope)
 
 	cpp += parCpp;
 
-	if (accessorFunc != "")
-		cpp += "." + accessorFunc +"(";
-
-	for (ArrayAccessor* acc : this->arrayAccessors) // Accessors
+	if (this->arrayAccessors.size() > 1)
 	{
-		if (accessorFunc == "")
-			cpp += "[";
-		cpp += acc->expr->toCpp(scope);
-		if (accessorFunc == "")
-			cpp += "]";
+		// Apply every accessor independently
+		for (ArrayAccessor* acc : this->arrayAccessors)
+		{
+			if (acc->type == DataType::Type::Array)
+			{
+				// Copy the final read value instead of retaining a vector component reference
+				if (borrowArray && acc == this->arrayAccessors[0])
+					cpp += ".ValueRef(" + acc->expr->toCpp(argumentScope) + ")";
+				else if (this->assignExpr == nullptr && acc == this->arrayAccessors[this->arrayAccessors.size() - 1])
+					cpp += ".Value(" + acc->expr->toCpp(argumentScope) + ")";
+				else
+					cpp += "[" + acc->expr->toCpp(argumentScope) + "]";
+				continue;
+			}
+
+			if (acc->type == DataType::Type::List)
+				cpp = "DsList(" + cpp + ")";
+			else if (acc->type == DataType::Type::AnyMap)
+				cpp = "DsMap(" + cpp + ")";
+
+			String indexCpp = acc->expr->toCpp(argumentScope);
+			if (this->assignExpr == nullptr)
+				cpp += ".Value(" + indexCpp + ")";
+			else
+				cpp += "[" + indexCpp + "]";
+		}
 	}
-	if (accessorFunc != "")
-		cpp += ")";
+	else
+	{
+		if (accessorFunc != "")
+			cpp += "." + accessorFunc + "(";
+
+		for (ArrayAccessor* acc : this->arrayAccessors)
+		{
+			if (accessorFunc == "")
+				cpp += "[";
+			cpp += acc->expr->toCpp(argumentScope);
+			if (accessorFunc == "")
+				cpp += "]";
+		}
+		if (accessorFunc != "")
+			cpp += ")";
+	}
 
 	if (this->nextInChain == nullptr && this->addSubOp != Token::Type::Unknown) // ++ or --
 		cpp += Token::toCpp(this->addSubOp);
@@ -880,16 +1151,16 @@ String Accessor::toConditionCpp(ResolveScope* scope, bool parenthesis)
 		return cpp;
 }
 
-String Accessor::getNextInChainScope(ResolveScope* scope)
+StringId Accessor::getNextInChainScope(ResolveScope* scope)
 {
 	if (Program::objects.containsKey(this->name)) // Object* reference
 		return this->name;
 
-	if (this->name == "id" || this->name == "self") // Scope reference
+	if (this->name == STR(id) || this->name == STR(self)) // Scope reference
 		return scope->currentInChain;
 
-	else if (this->name == "other") // Previous scope reference
-		return scope->previous;
+	else if (this->name == STR(other)) // Previous scope reference
+		return scope->previous != 0 ? scope->previous : STR(any);
 
 	else // Variable* reference
 	{
@@ -897,7 +1168,7 @@ String Accessor::getNextInChainScope(ResolveScope* scope)
 		Function* funcUpdateScope = (this->previousInChain != nullptr ? nullptr : scope->funcUpdateScope);
 		Variable* var = Program::findVariable(scope->currentInChain, this->name, findVarFunc, *scope->location, this->line, funcUpdateScope);
 
-		String varRefId = "";
+		StringId varRefId = 0;
 		if (var != nullptr)
 		{
 			if (this->arrayAccessors.size() > 0)
@@ -906,8 +1177,8 @@ String Accessor::getNextInChainScope(ResolveScope* scope)
 				{
 					if (ass->rawType >= DataType::Type::Array)
 					{
-						if (varRefId != "") // Multiple containers found containing references, exit with "any"
-							return "any";
+						if (varRefId != 0) // Multiple containers found containing references, exit with STR(any)
+							return STR(any);
 
 						varRefId = ass->containerStorage->getUniqueReferenceId();
 					}
@@ -917,7 +1188,7 @@ String Accessor::getNextInChainScope(ResolveScope* scope)
 				varRefId = var->type->getUniqueReferenceId();
 		}
 
-		return (varRefId == "" ? "any" : varRefId);
+		return (varRefId == 0 ? STR(any) : varRefId);
 	}
 }
 
@@ -933,9 +1204,9 @@ Function* Accessor::getUserFunction(ResolveScope* scope)
 	return nullptr;
 }
 
-String Accessor::getAccessorName()
+StringId Accessor::getAccessorName()
 {
-	return this->nextInChain == nullptr ? this->name : "";
+	return this->nextInChain == nullptr ? this->name : 0;
 }
 
 Accessor::ArrayAccessor::ArrayAccessor(DataType::Type type, Expression* expression, bool isRef)

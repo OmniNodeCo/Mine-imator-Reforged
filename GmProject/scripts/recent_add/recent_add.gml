@@ -1,8 +1,9 @@
-/// recent_add()
 /// @desc Adds the opened project to the top of the recent list.
 
 function recent_add()
 {
+	recent_add_wait = false
+	
 	// Find project in list
 	var obj = null;
 	for (var i = 0; i < ds_list_size(recent_list); i++)
@@ -22,31 +23,15 @@ function recent_add()
 			break
 	}
 	
-	// Save thumbnail
-	var thumbnailfn = project_folder + "/thumbnail.png";
-	if (project_custom_thumbnail)
-	{
-		if (recent_add_wait = 2 && sprite_exists(project_thumbnail_image))
-			sprite_save_lib(project_thumbnail_image, 0, thumbnailfn)
-		else if (!file_exists_lib(thumbnailfn))
-			sprite_save_lib(spr_missing_thumbnail, 0, thumbnailfn)
-	}
-	else
-	{
-		if (recent_add_wait = 2 || !file_exists_lib(thumbnailfn))
-		{
-			// Create thumbnail from work camera
-			var surf = null;
-			render_start(surf, null, recent_thumbnail_width, recent_thumbnail_height)
-			render_low()
-			surf = render_done()
-			surface_save_lib(surf, thumbnailfn)
-			surface_free(surf)
-		}
-	}
-	texture_free(project_thumbnail_image)
-	project_thumbnail_image = texture_create(thumbnailfn)
-	recent_add_wait = 0
+	// Create thumbnail
+	var thumbnailfn, surf;
+	thumbnailfn = project_folder + "/thumbnail.png"
+	surf = null
+	render_start(surf, null, "recent", recent_thumbnail_width, recent_thumbnail_height)
+	render_low()
+	surf = render_done()
+	surface_save_lib(surf, thumbnailfn)
+	surface_free(surf)
 	
 	// Project not added, create new object
 	if (obj = null)
@@ -58,11 +43,14 @@ function recent_add()
 		name = app.project_name
 		author = app.project_author
 		description = app.project_description
-		thumbnail = app.project_thumbnail_image
+		
+		texture_page_reset()
+		thumbnail = texture_create(thumbnailfn, false)
 		
 		filename = app.project_file
 		last_opened = date_current_datetime()
 		pinned = false
+		
 		ds_list_insert(app.recent_list, 0, id)
 	}
 	

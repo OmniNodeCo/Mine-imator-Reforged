@@ -1,5 +1,3 @@
-/// app_startup_fonts()
-
 function app_startup_fonts()
 {
 	// Chinese swaps the interface fonts for bundled Noto Sans SC subsets

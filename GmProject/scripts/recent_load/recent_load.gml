@@ -1,21 +1,20 @@
-/// recent_load()
-
 function recent_load()
 {
 	if (!file_exists_lib(recent_file))
 		return 0
 	
 	var recentmap = json_load(recent_file);
+	if (!ds_map_valid(recentmap))
+		return 0
 	
-	if (recentmap = undefined)
+	var recentlist = recentmap[?"list"];
+	if (!ds_list_valid(recentlist))
 		return 0
 	
 	with (obj_recent)
 		instance_destroy()
 	
 	ds_list_clear(recent_list)
-	
-	var recentlist = recentmap[?"list"];
 	
 	for (var i = 0; i < ds_list_size(recentlist); i++)
 	{
@@ -35,7 +34,7 @@ function recent_load()
 			
 			var thumbnailfn = filename_path(recentobj.filename) + "thumbnail.png";
 			if (file_exists_lib(thumbnailfn))
-				recentobj.thumbnail = texture_create(thumbnailfn)
+				recentobj.thumbnail = texture_create(thumbnailfn, false)
 			else
 				recentobj.thumbnail = null
 			

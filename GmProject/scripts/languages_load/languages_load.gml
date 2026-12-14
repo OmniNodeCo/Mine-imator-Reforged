@@ -1,9 +1,6 @@
-/// languages_load()
-
 function languages_load()
 {
 	var fn = languages_file;
-	
 	if (!file_exists_lib(fn))
 		return 0
 	
@@ -17,8 +14,12 @@ function languages_load()
 	load_format = map[?"format"]
 	log("load_format", load_format)
 	
-	var list, obj;
-	list = map[?"languages"]
+	var list = map[?"languages"];
+	if (!ds_list_valid(list))
+	{
+		ds_map_destroy(map)
+		return 0
+	}
 	
 	// File names the catalog knows (also used to skip them below)
 	var catalog_fns;
@@ -27,8 +28,10 @@ function languages_load()
 	for (var i = 0; i < ds_list_size(list); i++)
 	{
 		map = list[|i]
+		if (!ds_map_valid(map))
+			continue
 		
-		var name, locale, fn;
+		var name, locale;
 		name = value_get_string(map[?"name"], "")
 		locale = value_get_string(map[?"locale"], "")
 		fn = value_get_string(map[?"filename"], "")
@@ -43,7 +46,7 @@ function languages_load()
 		catalog_fns[array_length(catalog_fns)] = fn
 	}
 	
-	ds_list_destroy(list)
+	ds_map_destroy(map)
 	
 	// Auto-discovery: register any .milanguage file dropped into the
 	// Languages folder that the catalog does not list yet, using the

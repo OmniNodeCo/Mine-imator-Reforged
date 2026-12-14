@@ -1,9 +1,5 @@
-/// window_beep()
+/// CppSeparate void window_beep(IntType = 0)
 
-function window_beep()
+function window_beep(sound = 0)
 {
-	if (!is_cpp())
-		return 0
-	
-	return external_call(lib_window_beep, 0)
 }

@@ -1,15 +1,20 @@
-/// texture_create_square(filename)
 /// @arg filename
 
 function texture_create_square(fn)
 {
-	var tex, ww, hh;
-	tex = texture_create(fn)
+	var tex = texture_create(fn, true, false);
+	if (!tex)
+		return null
+	
+	var ww, hh;
 	ww = texture_width(tex)
 	hh = texture_height(tex)
 	
 	if (ww = hh)
-		return tex
+	{
+		sprite_set_texture_page(tex, true)
+		return texture_page_add_res(tex)
+	}
 	
 	var size, surf, newtex;
 	size = max(ww, hh)

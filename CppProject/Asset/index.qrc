@@ -7,14 +7,12 @@
 		<file>Shaders/Compiled/shader_add.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_alpha_fix.fsh.d3d</file>
 		<file>Shaders/Compiled/shader_alpha_fix.vsh.d3d</file>
-		<file>Shaders/Compiled/shader_alpha_test.fsh.d3d</file>
-		<file>Shaders/Compiled/shader_alpha_test.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_blend.fsh.d3d</file>
 		<file>Shaders/Compiled/shader_blend.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_blur.fsh.d3d</file>
 		<file>Shaders/Compiled/shader_blur.vsh.d3d</file>
-		<file>Shaders/Compiled/shader_border.fsh.d3d</file>
-		<file>Shaders/Compiled/shader_border.vsh.d3d</file>
+		<file>Shaders/Compiled/shader_outline.fsh.d3d</file>
+		<file>Shaders/Compiled/shader_outline.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_ca.fsh.d3d</file>
 		<file>Shaders/Compiled/shader_ca.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_clip.fsh.d3d</file>
@@ -85,8 +83,8 @@
 		<file>Shaders/Compiled/shader_high_subsurface_scatter.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_noise.fsh.d3d</file>
 		<file>Shaders/Compiled/shader_noise.vsh.d3d</file>
-		<file>Shaders/Compiled/shader_outline.fsh.d3d</file>
-		<file>Shaders/Compiled/shader_outline.vsh.d3d</file>
+		<file>Shaders/Compiled/shader_text_outline.fsh.d3d</file>
+		<file>Shaders/Compiled/shader_text_outline.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_palette.fsh.d3d</file>
 		<file>Shaders/Compiled/shader_palette.vsh.d3d</file>
 		<file>Shaders/Compiled/shader_replace.fsh.d3d</file>
@@ -113,14 +111,12 @@
 		<file>Shaders/shader_add.vsh</file>
 		<file>Shaders/shader_alpha_fix.fsh</file>
 		<file>Shaders/shader_alpha_fix.vsh</file>
-		<file>Shaders/shader_alpha_test.fsh</file>
-		<file>Shaders/shader_alpha_test.vsh</file>
 		<file>Shaders/shader_blend.fsh</file>
 		<file>Shaders/shader_blend.vsh</file>
 		<file>Shaders/shader_blur.fsh</file>
 		<file>Shaders/shader_blur.vsh</file>
-		<file>Shaders/shader_border.fsh</file>
-		<file>Shaders/shader_border.vsh</file>
+		<file>Shaders/shader_outline.fsh</file>
+		<file>Shaders/shader_outline.vsh</file>
 		<file>Shaders/shader_ca.fsh</file>
 		<file>Shaders/shader_ca.vsh</file>
 		<file>Shaders/shader_clip.fsh</file>
@@ -163,6 +159,8 @@
 		<file>Shaders/shader_high_glint.vsh</file>
 		<file>Shaders/shader_high_indirect_blur.fsh</file>
 		<file>Shaders/shader_high_indirect_blur.vsh</file>
+		<file>Shaders/shader_high_light_apply.fsh</file>
+		<file>Shaders/shader_high_light_apply.vsh</file>
 		<file>Shaders/shader_high_light_point.fsh</file>
 		<file>Shaders/shader_high_light_point.vsh</file>
 		<file>Shaders/shader_high_light_point_shadowless.fsh</file>
@@ -177,22 +175,32 @@
 		<file>Shaders/shader_high_material.vsh</file>
 		<file>Shaders/shader_high_raytrace.fsh</file>
 		<file>Shaders/shader_high_raytrace.vsh</file>
+		<file>Shaders/shader_high_raytrace_indirect.fsh</file>
+		<file>Shaders/shader_high_raytrace_indirect.vsh</file>
+		<file>Shaders/shader_high_raytrace_reflections.fsh</file>
+		<file>Shaders/shader_high_raytrace_reflections.vsh</file>
 		<file>Shaders/shader_high_raytrace_resolve.fsh</file>
 		<file>Shaders/shader_high_raytrace_resolve.vsh</file>
+		<file>Shaders/shader_high_raytrace_uv.fsh</file>
+		<file>Shaders/shader_high_raytrace_uv.vsh</file>
+		<file>Shaders/shader_high_reflections_apply.fsh</file>
+		<file>Shaders/shader_high_reflections_apply.vsh</file>
 		<file>Shaders/shader_high_samples_add.fsh</file>
 		<file>Shaders/shader_high_samples_add.vsh</file>
 		<file>Shaders/shader_high_samples_unpack.fsh</file>
 		<file>Shaders/shader_high_samples_unpack.vsh</file>
 		<file>Shaders/shader_high_ssao.fsh</file>
 		<file>Shaders/shader_high_ssao.vsh</file>
+		<file>Shaders/shader_high_ssao_blur.fsh</file>
+		<file>Shaders/shader_high_ssao_blur.vsh</file>
 		<file>Shaders/shader_high_subsurface.fsh</file>
 		<file>Shaders/shader_high_subsurface.vsh</file>
 		<file>Shaders/shader_high_subsurface_scatter.fsh</file>
 		<file>Shaders/shader_high_subsurface_scatter.vsh</file>
 		<file>Shaders/shader_noise.fsh</file>
 		<file>Shaders/shader_noise.vsh</file>
-		<file>Shaders/shader_outline.fsh</file>
-		<file>Shaders/shader_outline.vsh</file>
+		<file>Shaders/shader_text_outline.fsh</file>
+		<file>Shaders/shader_text_outline.vsh</file>
 		<file>Shaders/shader_palette.fsh</file>
 		<file>Shaders/shader_palette.vsh</file>
 		<file>Shaders/shader_replace.fsh</file>
@@ -293,6 +301,7 @@
 		<file>Sprites/spr_circle_96_frame_0.png</file>
 		<file>Sprites/spr_colorpicker_cursor_frame_0.png</file>
 		<file>Sprites/spr_colorpicker_cursor_frame_1.png</file>
+		<file>Sprites/spr_colorpicker_frame_0.png</file>
 		<file>Sprites/spr_colorpicker_hue_frame_0.png</file>
 		<file>Sprites/spr_connect_compact_frame_0.png</file>
 		<file>Sprites/spr_connect_compact_frame_1.png</file>
@@ -302,8 +311,6 @@
 		<file>Sprites/spr_connect_frame_2.png</file>
 		<file>Sprites/spr_connect_frame_3.png</file>
 		<file>Sprites/spr_control_dial_frame_0.png</file>
-		<file>Sprites/spr_default_material_frame_0.png</file>
-		<file>Sprites/spr_default_normal_frame_0.png</file>
 		<file>Sprites/spr_dial_dash_frame_0.png</file>
 		<file>Sprites/spr_dropshadow_frame_0.png</file>
 		<file>Sprites/spr_dropshadow_frame_1.png</file>
@@ -787,15 +794,7 @@
 		<file>Sprites/spr_icons_frame_381.png</file>
 		<file>Sprites/spr_icons_frame_382.png</file>
 		<file>Sprites/spr_icons_frame_383.png</file>
-		<file>Sprites/spr_icons_frame_384.png</file>
-		<file>Sprites/spr_icons_frame_385.png</file>
-		<file>Sprites/spr_icons_frame_386.png</file>
-		<file>Sprites/spr_icons_frame_387.png</file>
-		<file>Sprites/spr_icons_frame_388.png</file>
-		<file>Sprites/spr_icons_frame_389.png</file>
 		<file>Sprites/spr_icons_frame_39.png</file>
-		<file>Sprites/spr_icons_frame_390.png</file>
-		<file>Sprites/spr_icons_frame_391.png</file>
 		<file>Sprites/spr_icons_frame_4.png</file>
 		<file>Sprites/spr_icons_frame_40.png</file>
 		<file>Sprites/spr_icons_frame_41.png</file>
@@ -875,6 +874,7 @@
 		<file>Sprites/spr_marker_stripe_frame_0.png</file>
 		<file>Sprites/spr_missing_thumbnail_frame_0.png</file>
 		<file>Sprites/spr_modelbench_ad_frame_0.png</file>
+		<file>Sprites/spr_path_example_frame_0.png</file>
 		<file>Sprites/spr_pattern_left_frame_0.png</file>
 		<file>Sprites/spr_pattern_left_frame_1.png</file>
 		<file>Sprites/spr_pattern_right_frame_0.png</file>

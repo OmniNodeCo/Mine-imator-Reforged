@@ -71,7 +71,7 @@ void GML::exportHeader(String file)
 	CodeWriter::writeLine("{", 1);
 
 	// Constants
-	for (String constant : GML::constants.keys)
+	for (StringId constant : GML::constants.keys)
 	{
 		String val = toStringValue(GML::constants[constant]).replace(",", ".");
 		if (!val.contains("."))
@@ -83,8 +83,8 @@ void GML::exportHeader(String file)
 	CodeWriter::writeLine();
 	CodeWriter::writeLine("struct gmlGlobal");
 	CodeWriter::writeLine("{", 1);
-	for (String var : GML::variables.keys)
-		if (!GML::keywords.contains(var) && var != "argument" && var != "argument_count")
+	for (StringId var : GML::variables.keys)
+		if (!GML::keywords.contains(var) && var != STR(argument) && var != STR(argument_count))
 			CodeWriter::writeLine("static " + GML::variables[var]->toCpp() + " " + CodeObject::nameToCpp(var) + ";");
 	CodeWriter::writeLine("};", -1);
 
@@ -133,6 +133,8 @@ void GML::parseGMLScript(String file)
 	bool isLineComment = false;
 	bool isCppSeparate = false;
 	String cppSeparateHeader = "";
+	List<StringId> arrRefs;
+	List<StringId> constRefArgs;
 	const int gmlLength = static_cast<int>(gml.size());
 
 	// Iterate characters and find tokens
@@ -161,16 +163,57 @@ void GML::parseGMLScript(String file)
 		}
 
 		// Check comment begin
-		if (currentChar == '/')
+		if (currentChar == '/' && !isLineComment && !isMultilineComment)
 		{
 			if (nextChar == '/')
 			{
 				isLineComment = true;
 
-				// Check for CppSeparate/CppOnly
 				String cppSep = "/// CppSeparate";
 				String cppOnly = "/// CppOnly";
+				String cppGen = "/// CppGen";
 
+				// Read CppGen directive for type overrides
+				if (gml.substring(pos, cppGen.size()) == cppGen)
+				{
+					int end = gml.indexOf("\n", pos);
+					if (end < 0)
+						end = gmlLength;
+					
+					List<String> words = gml.substring(pos + cppGen.size() + 1, end - pos - (cppGen.size() + 1)).replace("\t", " ").trim().split(' ');
+					if (words.size() != 2)
+					{
+						Console::writeLine("FATAL ERROR: Expected /// CppGen <type> <name> in {0}:{1}", file, line);
+						std::exit(1);
+					}
+					
+					StringId name = words[1];
+					if (words[0] == "ArrRef")
+					{
+						if (!arrRefs.contains(name))
+							arrRefs.add(name);
+					}
+					else if (words[0] == "ConstRef")
+						constRefArgs.add(name);
+					else
+					{
+						DataType* type = makeObject<DataType>(StringId(words[0]));
+						if (type->cppType == DataType::CppType::Void || words[0] == "unknown" ||
+							(Program::varTypeOverride.containsKey(name) && Program::varTypeOverride[name]->toString() != type->toString()))
+						{
+							Console::writeLine("FATAL ERROR: Invalid or conflicting CppGen type override for {0} in {1}:{2}", name, file, line);
+							std::exit(1);
+						}
+
+						if (!Program::varTypeOverride.containsKey(name))
+							Program::varTypeOverride.add(name, type);
+					}
+					
+					pos = end;
+					continue;
+				}
+
+				// Check for CppSeparate/CppOnly
 				if (pos + cppSep.size() > gml.size())
 				{
 					pos++;
@@ -195,7 +238,7 @@ void GML::parseGMLScript(String file)
 					cppOnlyToken.fileOffset = pos;
 					cppOnlyToken.line = line;
 					cppOnlyToken.lineOffset = linePos;
-					pos += cppOnlyToken.value.size();
+					pos += String(cppOnlyToken.value).size();
 					currentFunction->tokens.add(std::move(cppOnlyToken));
 					continue;
 				}
@@ -226,7 +269,7 @@ void GML::parseGMLScript(String file)
 		}
 
 		Token::Type tokenType = Token::Type::Unknown;
-		String tokenValue = "";
+		StringId tokenValue = 0;
 		int tokenLength = 1;
 		bool isIdentifierStart = currentChar == '_' ||
 			(currentChar >= 'a' && currentChar <= 'z') ||
@@ -251,6 +294,43 @@ void GML::parseGMLScript(String file)
 			tokenType = Token::Type::ID;
 			tokenLength = end - pos;
 			tokenValue = gml.substring(pos, tokenLength);
+		}
+		else if (currentChar == '$' ||
+			(currentChar == '0' && pos + 1 < gmlLength && (gml[pos + 1] == 'x' || gml[pos + 1] == 'X')))
+		{
+			int start = pos + (currentChar == '$' ? 1 : 2);
+			int end = start;
+			while (end < gmlLength)
+			{
+				char character = gml[end];
+				if (!((character >= '0' && character <= '9') ||
+					(character >= 'a' && character <= 'f') ||
+					(character >= 'A' && character <= 'F')))
+					break;
+				
+				end++;
+			}
+			
+			unsigned long long value = 0;
+			auto result = std::from_chars(gml.data() + start, gml.data() + end, value, 16);
+			bool invalidSuffix = end < gmlLength && (gml[end] == '_' ||
+				(gml[end] >= 'a' && gml[end] <= 'z') ||
+				(gml[end] >= 'A' && gml[end] <= 'Z'));
+			
+			if (result.ec != std::errc() || invalidSuffix)
+			{
+				Console::writeLine("FATAL ERROR in {0}:", file);
+				Console::writeLine("  Invalid hexadecimal literal at line {0}, {1}", line, pos - linePos);
+				std::exit(1);
+			}
+
+			// Normalize to decimal for numeric resolution and real-valued C++ output
+			tokenType = Token::Type::Number;
+			tokenLength = end - pos;
+			if (value <= (unsigned long long)std::numeric_limits<long long>::max())
+				tokenValue = std::to_string(value);
+			else
+				tokenValue = "-" + std::to_string(~value + 1);
 		}
 		else if (isDigit)
 		{
@@ -311,7 +391,7 @@ void GML::parseGMLScript(String file)
 			{
 				Console::writeLine("FATAL ERROR in {0}:", file);
 				Console::writeLine("  Invalid string at line {0}, {1}", line, pos - linePos);
-				Environment::exit(1);
+				std::exit(1);
 			}
 
 			tokenType = Token::Type::String;
@@ -337,6 +417,7 @@ void GML::parseGMLScript(String file)
 				case '!': tokenType = nextChar == '=' ? Token::Type::NotEqual : Token::Type::Inverse; break;
 				case '&': tokenType = nextChar == '&' ? Token::Type::And : Token::Type::BitwiseAnd; break;
 				case '|': tokenType = nextChar == '|' ? Token::Type::Or : Token::Type::BitwiseOr; break;
+				case '^': tokenType = Token::Type::BitwiseXor; break;
 				case '>': tokenType = nextChar == '>' ? Token::Type::ShiftRight : (nextChar == '=' ? Token::Type::LargerEq : Token::Type::Larger); break;
 				case '<': tokenType = nextChar == '>' ? Token::Type::NotEqual : (nextChar == '<' ? Token::Type::ShiftLeft : (nextChar == '=' ? Token::Type::LessEq : Token::Type::Less)); break;
 				case '+': tokenType = nextChar == '+' ? Token::Type::AddShort : (nextChar == '=' ? Token::Type::AddLong : Token::Type::Add); break;
@@ -349,7 +430,7 @@ void GML::parseGMLScript(String file)
 				default:
 					Console::writeLine("FATAL ERROR in {0}:", file);
 					Console::writeLine("  Unexpected {0} token at line {1}, {2}", currentChar, line, pos - linePos);
-					Environment::exit(1);
+					std::exit(1);
 					break;
 			}
 		}
@@ -386,25 +467,35 @@ void GML::parseGMLScript(String file)
 			if (token.type == Token::Type::ID)
 			{
 				// Start new function
-				if (token.value == "function" && (currentFunction == nullptr || currentFunction->tokens[currentFunction->tokens.size() - 1].type != Token::Type::Assign))
+				if (token.value == STR(function) && (currentFunction == nullptr || currentFunction->tokens[currentFunction->tokens.size() - 1].type != Token::Type::Assign))
 				{
 					currentFunction = makeObject<Function>("", gml, isCppSeparate, cppSeparateHeader);
+					currentFunction->sourceFile = file;
+					currentFunction->arrRefs = arrRefs;
+					currentFunction->constRefArgs = constRefArgs;
+					arrRefs.clear();
+					constRefArgs.clear();
+					if (isCppSeparate && currentFunction->arrRefs.size() > 0)
+					{
+						Console::writeLine("FATAL ERROR: ArrRef cannot be used with CppSeparate in {0}", file);
+						std::exit(1);
+					}
 					isCppSeparate = false;
 				}
 
 				// Get name of function
-				else if (currentFunction->name == "")
+				else if (currentFunction && currentFunction->name == 0)
 				{
 					currentFunction->name = token.value;
 					Program::functions.add(token.value, currentFunction);
 				}
 
 				// Integer division
-				else if (token.value == "div")
+				else if (token.value == STR(div))
 					token.type = Token::Type::DivInt;
 
 				// Modulus
-				else if (token.value == "mod")
+				else if (token.value == STR(mod))
 					token.type = Token::Type::Modulus;
 			}
 
@@ -413,18 +504,18 @@ void GML::parseGMLScript(String file)
 			{
 				Token& lastToken = currentFunction->tokens[currentFunction->tokens.size() - 1];
 				lastToken.type = Token::Type::Number;
-				lastToken.value = "." + token.value;
+				lastToken.value = "." + String(token.value);
 				lastToken.length += token.length;
 			}
 
 			// Remove regions
-			else if (token.type == Token::Type::ID && (token.value == "region" || token.value == "endregion") &&
+			else if (token.type == Token::Type::ID && (token.value == STR(region) || token.value == STR(endregion)) &&
 					(currentFunction != nullptr && currentFunction->tokens[currentFunction->tokens.size() - 1].type == Token::Type::HashTag))
 			{
 				currentFunction->tokens.removeAt(currentFunction->tokens.size() - 1);
 				isLineComment = true;
 			}
-			else
+			else if (currentFunction)
 				currentFunction->tokens.add(std::move(token));
 		}
 
@@ -432,7 +523,13 @@ void GML::parseGMLScript(String file)
 	}
 }
 
-GML::FunctionSignature::FunctionSignature(String name, DataType* returnType, List<DataType*> argTypes, bool varArgs, bool needScope, bool varCreateRef)
+GML::FunctionSignature::FunctionSignature(
+	StringId name,
+	DataType* returnType,
+	List<DataType*> argTypes,
+	bool varArgs,
+	bool needScope,
+	bool varCreateRef)
 {
 	this->name = name;
 	this->returnType = returnType;

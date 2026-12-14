@@ -1,11 +1,13 @@
 {
-  "resourceType": "GMScript",
-  "resourceVersion": "1.0",
-  "name": "window_taskbar_progress_state_set",
-  "isDnD": false,
-  "isCompatibility": false,
-  "parent": {
-    "name": "Window",
-    "path": "folders/Scripts/App/Libraries/Window.yy",
+  "$GMScript":"v1",
+  "%Name":"window_taskbar_progress_state_set",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"window_taskbar_progress_state_set",
+  "parent":{
+    "name":"Window",
+    "path":"folders/Scripts/App/Window.yy",
   },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
 }

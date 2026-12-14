@@ -1,4 +1,3 @@
-/// vbuffer_create_cone(radius, texcoord1, texcoord2, texhorflip, texverflip, detail, smooth, closed, invert, mapped)
 /// @arg radius
 /// @arg texcoord1
 /// @arg texcoord2
@@ -14,45 +13,25 @@ function vbuffer_create_cone(rad, tex1, tex2, thflip, tvflip, detail, smooth, cl
 {
 	vbuffer_start()
 	
-	var texsize, texmid;
-	texsize = point2D_sub(tex2, tex1)
-	texmid = point2D_add(tex1, vec2_mul(texsize, 0.5))
-	if (mapped)
-	{
-		texsize = vec2(0.5 * thflip, tvflip)
-		texmid[Y] = texsize[Y] / 2
-		
-		// Sides
-		tex1 = point2D(0, 0)
-		tex2 = point2D(abs(texsize[X]), abs(texsize[Y]))
-			
-		if (thflip < 0)
-		{
-			var tmp = tex1[X];
-			tex1[X] = tex2[X]
-			tex2[X] = tmp
-		}
-			
-		if (tvflip < 0)
-		{
-			var tmp = tex1[Y];
-			tex1[Y] = tex2[Y]
-			tex2[Y] = tmp
-		}
-	}
+	tex1[X] += 0.25
+	tex2[X] += 0.25
 	
 	var i = 0;
 	repeat (detail)
 	{
-		var ip = i;
-		i += 1 / detail
-		
+		var ip;
 		var n1x, n1y, n2x, n2y;
 		var x1, y1, x2, y2;
-		n1x = sin(ip * pi * 2)
-		n1y = cos(ip * pi * 2)
-		n2x = sin(i * pi * 2)
-		n2y = cos(i * pi * 2)
+		var texsize, texmid;
+		ip = i
+		i += 1 / detail
+		texsize = point2D_sub(tex2, tex1)
+		texmid = point2D_add(tex1, vec2_mul(texsize, 1 / 2))
+		
+		n1x = cos(ip * pi * 2)
+		n1y = -sin(ip * pi * 2)
+		n2x = cos(i * pi * 2)
+		n2y = -sin(i * pi * 2)
 		x1 = n1x * rad
 		y1 = n1y * rad
 		x2 = n2x * rad
@@ -67,16 +46,44 @@ function vbuffer_create_cone(rad, tex1, tex2, thflip, tvflip, detail, smooth, cl
 			n2y *= -1
 		}
 		
+		if (mapped)
+		{
+			texsize = vec2(0.5 * thflip, tvflip)
+			texmid[Y] = texsize[Y] / 2
+		}
+		
 		if (closed)
 		{
-			// Bottom
 			if (mapped)
-				texmid[X] = 0.75
+				texmid[X] = 3 / 4
 			
-			vbuffer_add_triangle(0, 0, -rad, x1, y1, -rad, x2, y2, -rad, 
+			// Bottom
+			vbuffer_add_triangle_real(0, 0, -rad, x1, y1, -rad, x2, y2, -rad,
 								texmid[X], texmid[Y], 
-								texmid[X] + sin(ip * pi * 2) * (texsize[X] / 2), texmid[Y] - cos(ip * pi * 2) * (texsize[Y] / 2), 
-								texmid[X] + sin(i * pi * 2) * (texsize[X] / 2), texmid[Y] - cos(i * pi * 2) * (texsize[Y] / 2), invert)
+								texmid[X] + cos(ip * pi * 2) * (texsize[X] / 2), texmid[Y] + sin(ip * pi * 2) * (texsize[Y] / 2), 
+								texmid[X] + cos(i * pi * 2) * (texsize[X] / 2), texmid[Y] + sin(i * pi * 2) * (texsize[Y] / 2), invert)
+		}
+		
+		// Sides
+		if (mapped)
+		{
+			texmid[X] = 1 / 4
+			tex1 = point2D(0, 0)
+			tex2 = point2D(abs(texsize[X]), abs(texsize[Y]))
+			
+			if (thflip < 0)
+			{
+				var tmp = tex1[X];
+				tex1[X] = tex2[X]
+				tex2[X] = tmp
+			}
+			
+			if (tvflip < 0)
+			{
+				var tmp = tex1[Y];
+				tex1[Y] = tex2[Y]
+				tex2[Y] = tmp
+			}
 		}
 		
 		var normx, normy;
@@ -94,18 +101,31 @@ function vbuffer_create_cone(rad, tex1, tex2, thflip, tvflip, detail, smooth, cl
 			normx = 0
 			normy = 0
 		}
-		
-		if (invert)
+
+		var normal1, normal2, normaltop;
+		normal1 = vec3_normalize(vec3(n1x, n1y, smooth ? 0 : 1))
+		if (smooth)
 		{
-			vertex_add(x2, y2, -rad, n2x, n2y, smooth ? 0 : 1, tex1[X] + texsize[X] * i, tex1[Y] + texsize[Y])
-			vertex_add(0, 0, rad, normx, normy, 1, tex1[X] + texsize[X] * i, tex1[Y])
-			vertex_add(x1, y1, -rad, n1x, n1y, smooth ? 0 : 1, tex1[X] + texsize[X] * ip, tex1[Y] + texsize[Y])
+			normal2 = vec3_normalize(vec3(n2x, n2y, 0))
+			normaltop = vec3(0, 0, 1)
 		}
 		else
 		{
-			vertex_add(0, 0, rad, normx, normy, 1, tex1[X] + texsize[X] * i, tex1[Y])
-			vertex_add(x2, y2, -rad, n2x, n2y, smooth ? 0 : 1, tex1[X] + texsize[X] * i, tex1[Y] + texsize[Y])
-			vertex_add(x1, y1, -rad, n1x, n1y, smooth ? 0 : 1, tex1[X] + texsize[X] * ip, tex1[Y] + texsize[Y])
+			normal2 = normal1
+			normaltop = normal1
+		}
+		
+		if (invert)
+		{
+			vertex_add_real(x2, y2, -rad, normal2[X], normal2[Y], normal2[Z], tex1[X] + texsize[X] * i, tex1[Y] + texsize[Y])
+			vertex_add_real(0, 0, rad, normaltop[X], normaltop[Y], normaltop[Z], tex1[X] + texsize[X] * i, tex1[Y])
+			vertex_add_real(x1, y1, -rad, normal1[X], normal1[Y], normal1[Z], tex1[X] + texsize[X] * ip, tex1[Y] + texsize[Y])
+		}
+		else
+		{
+			vertex_add_real(0, 0, rad, normaltop[X], normaltop[Y], normaltop[Z], tex1[X] + texsize[X] * i, tex1[Y])
+			vertex_add_real(x2, y2, -rad, normal2[X], normal2[Y], normal2[Z], tex1[X] + texsize[X] * i, tex1[Y] + texsize[Y])
+			vertex_add_real(x1, y1, -rad, normal1[X], normal1[Y], normal1[Z], tex1[X] + texsize[X] * ip, tex1[Y] + texsize[Y])
 		}
 	}
 	

@@ -1,6 +1,5 @@
-/// minecraft_assets_load_particles(list)
+/// @desc Loads particle templates from a list.
 /// @arg list
-/// @desc Loads particle templates from a list
 
 function minecraft_assets_load_particles(particlelist)
 {
@@ -14,10 +13,10 @@ function minecraft_assets_load_particles(particlelist)
 		ptemp.texture_list = ds_list_create()
 		ptemp.size = value_get_real(tempmap[?"size"], 8)
 		
-		if (!is_undefined(tempmap[?"textures"]))
+		if (ds_list_valid(tempmap[?"textures"]))
 		{
 			// "textures" list
-			var texturesmap = tempmap[?"textures"]
+			var texturesmap = tempmap[?"textures"];
 			ptemp.frames = ds_list_size(texturesmap)
 			ptemp.animated = ptemp.frames > 1
 			
@@ -28,7 +27,7 @@ function minecraft_assets_load_particles(particlelist)
 		{
 			// single "texture" name, number suffixes appended if animated
 			ptemp.texture_name = tempmap[?"texture"]
-			
+		
 			// If 'frames' isn't present, assume the particle is static
 			if (!is_undefined(tempmap[?"frames"]))
 			{
@@ -40,11 +39,11 @@ function minecraft_assets_load_particles(particlelist)
 				ptemp.frames = 1
 				ptemp.animated = false
 			}
-			
+		
 			if (ptemp.animated)
 			{
 				for (var j = 0; j < ptemp.frames; j++)
-				ds_list_add(ptemp.texture_list, ptemp.texture_name + "_" + string(j))
+					ds_list_add(ptemp.texture_list, ptemp.texture_name + "_" + string(j))
 			}
 			else
 				ds_list_add(ptemp.texture_list, ptemp.texture_name)
