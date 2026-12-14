@@ -511,7 +511,9 @@ function Build-TensorFlow {
     $neon2sseSource = Join-Path $tensorflowRoot "neon2sse-src"
     # The output is captured so a failure can carry the actual cmake
     # diagnostics into the error message (CI logs are big; the tail is
-    # what matters)
+    # what matters). The runtime is selected via
+    # CMAKE_MSVC_RUNTIME_LIBRARY: the app links the static CRT, and with
+    # CMP0091 NEW the /MT flag in CMAKE_*_FLAGS would be ignored.
     $configureLog = Join-Path $tensorflowRoot "tflite-configure.log"
     & $cmake `
         "-S" (Join-Path $tensorflowDirectory "tensorflow\lite") `
@@ -521,8 +523,6 @@ function Build-TensorFlow {
         "-DTFLITE_ENABLE_XNNPACK=ON" `
         "-DTFLITE_ENABLE_NNAPI=OFF" `
         "-DTFLITE_ENABLE_GPU=OFF" `
-        # The app links the static CRT (/MT). With CMP0091 NEW, /MT in
-        # CMAKE_*_FLAGS is ignored - the runtime must be selected here
         "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded" `
         "-DFETCHCONTENT_SOURCE_DIR_EIGEN=$eigenSource" `
         "-DFETCHCONTENT_SOURCE_DIR_FFT2D=$fft2dSource" `
