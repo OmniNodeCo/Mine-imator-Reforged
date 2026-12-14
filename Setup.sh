@@ -500,9 +500,19 @@ case "$action_key" in
                 -S "$cpp_project_directory" -B "$build_release_directory" \
                 -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
         fi
-        cmake \
-            --build "$build_release_directory" \
-            --parallel "$jobs"
+        # Surface the actual compiler/linker diagnostics on failure (the
+        # parallel make noise buries them). pipefail is scoped so the
+        # tee pipeline reports the build's status, not tee's.
+        set -o pipefail
+        if ! cmake --build "$build_release_directory" --parallel "$jobs" 2>&1 \
+                | tee "$dev_directory/release-build.log"; then
+            set +o pipefail
+            detail=$(grep -E "undefined reference|cannot find|error:|Error [0-9]|ld: " \
+                "$dev_directory/release-build.log" | head -n 12 | tr '\n' ' ' || true)
+            echo "Release build failed: ${detail:-no diagnostics captured}" >&2
+            exit 1
+        fi
+        set +o pipefail
         cmake \
             --install "$build_release_directory"
         ;;
