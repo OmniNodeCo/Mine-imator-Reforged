@@ -112,9 +112,7 @@ jobs:
 
   build:
     name: Build (${{ matrix.id }})
-    if: >-
-      (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
-      && (github.event_name != 'workflow_dispatch' || !inputs.platform || matrix.id == inputs.platform)
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     strategy:
       fail-fast: false
       matrix:
@@ -129,6 +127,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build + package
+        if: github.event_name != 'workflow_dispatch' || !inputs.platform || matrix.id == inputs.platform
         uses: ./.github/actions/build-app
         with:
           platform: ${{ matrix.id }}
