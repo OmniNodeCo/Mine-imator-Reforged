@@ -23,7 +23,7 @@ function languages_load()
 	
 	// File names the catalog knows (also used to skip them below)
 	var catalog_fns;
-	catalog_fns = array()
+	catalog_fns = []
 	
 	for (var i = 0; i < ds_list_size(list); i++)
 	{
@@ -104,7 +104,7 @@ function languages_read_header(fn)
 		name = value_get_string(filemap[?"language"], "")
 		locale = value_get_string(filemap[?"locale"], "")
 		if (name != "")
-			header = array(name, locale)
+			header = [name, locale]
 	}
 	
 	ds_map_destroy(map)

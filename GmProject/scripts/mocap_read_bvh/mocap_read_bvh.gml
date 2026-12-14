@@ -32,13 +32,13 @@ function mocap_read_bvh(fn)
 	if (f <= -1)
 		return -1
 	
-	toks = array()
+	toks = []
 	tokn = 0
 	while (!file_text_eof(f))
 	{
 		line = file_text_read_string(f)
 		file_text_readln(f)
-		parts = string_split(string_replace_all(string_replace_all(line, chr(13), " "), chr(9), " "), " ")
+		parts = string_split_escaped(string_replace_all(string_replace_all(line, chr(13), " "), chr(9), " "), " ")
 		n = array_length(parts)
 		for (i = 0; i < n; i++)
 		{
@@ -52,22 +52,22 @@ function mocap_read_bvh(fn)
 	}
 	file_text_close(f)
 	
-	names = array()
-	parents = array()
-	offx = array()
-	offy = array()
-	offz = array()
-	posch = array()
-	rotorder = array()
-	chanstart = array()
+	names = []
+	parents = []
+	offx = []
+	offy = []
+	offz = []
+	posch = []
+	rotorder = []
+	chanstart = []
 	jointsn = 0
 	j = -1
-	stack = array()
+	stack = []
 	stackd = 0
 	chan_total = 0
 	frames_hdr = 0
 	ftime = 0
-	motion = array()
+	motion = []
 	motionn = 0
 	in_motion = false
 	

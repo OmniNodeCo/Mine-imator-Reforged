@@ -76,9 +76,9 @@ function action_worldgenerator_generate()
 	// 31 ice, 32 mycelium, 33 red mushroom block, 34 brown mushroom
 	// block, 35 mushroom stem
 	var pal_names, pal, pal_written, nextidx, i;
-	pal_names = array("minecraft:air", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:sand", "minecraft:water", "minecraft:oak_log", "minecraft:oak_leaves", "minecraft:gravel", "minecraft:andesite", "minecraft:granite", "minecraft:diorite", "minecraft:sandstone", "minecraft:bedrock", "minecraft:snow_block", "minecraft:coal_ore", "minecraft:iron_ore", "minecraft:gold_ore", "minecraft:redstone_ore", "minecraft:lapis_ore", "minecraft:diamond_ore", "minecraft:spruce_log", "minecraft:spruce_leaves", "minecraft:oak_planks", "minecraft:glass", "minecraft:cobblestone", "minecraft:stone_bricks", "minecraft:farmland", "minecraft:wheat", "minecraft:lantern", "minecraft:cactus", "minecraft:ice", "minecraft:mycelium", "minecraft:red_mushroom_block", "minecraft:brown_mushroom_block", "minecraft:mushroom_stem")
-	pal = array()
-	pal_written = array()
+	pal_names = ["minecraft:air", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:sand", "minecraft:water", "minecraft:oak_log", "minecraft:oak_leaves", "minecraft:gravel", "minecraft:andesite", "minecraft:granite", "minecraft:diorite", "minecraft:sandstone", "minecraft:bedrock", "minecraft:snow_block", "minecraft:coal_ore", "minecraft:iron_ore", "minecraft:gold_ore", "minecraft:redstone_ore", "minecraft:lapis_ore", "minecraft:diamond_ore", "minecraft:spruce_log", "minecraft:spruce_leaves", "minecraft:oak_planks", "minecraft:glass", "minecraft:cobblestone", "minecraft:stone_bricks", "minecraft:farmland", "minecraft:wheat", "minecraft:lantern", "minecraft:cactus", "minecraft:ice", "minecraft:mycelium", "minecraft:red_mushroom_block", "minecraft:brown_mushroom_block", "minecraft:mushroom_stem"]
+	pal = []
+	pal_written = []
 	nextidx = 0
 	for (i = 0; i < 36; i++)
 	{
@@ -125,7 +125,7 @@ function action_worldgenerator_generate()
 	// the amplitude, trees get their headroom reserved
 	var heights, water_level, x, z, y, h;
 	water_level = max(2, floor(height * 0.32))
-	heights = array()
+	heights = []
 	for (x = 0; x < size; x++)
 	{
 		for (z = 0; z < size; z++)
@@ -211,7 +211,7 @@ function action_worldgenerator_generate()
 	var blocks, total, type, idx, beach, bt;
 	var clim_top, clim_sub, pad_top;
 	total = size * size * height
-	blocks = array()
+	blocks = []
 	for (i = 0; i < total; i++)
 		blocks[i] = 0
 	
@@ -392,8 +392,8 @@ function action_worldgenerator_generate()
 		vcx = 6 + floor(worldgenerator_mc_value(wseed, 1, 0, salt_village) * (size - 12))
 		vcz = 6 + floor(worldgenerator_mc_value(wseed, 0, 1, salt_village) * (size - 12))
 		placed_n = 0
-		placed_x = array()
-		placed_z = array()
+		placed_x = []
+		placed_z = []
 		for (vatt = 0; vatt < 28; vatt++)
 		{
 			hpx = vcx + floor((worldgenerator_mc_value(wseed, vatt, 2, salt_village + off * 2) - 0.5) * size * 0.6)
@@ -790,16 +790,16 @@ function action_worldgenerator_generate()
 	// both only ever replacing stone-family blocks
 	var vtypes, vsalts, cx, cz, cellid, vi, vt, bx, bz, by, rx, ry, rz, dx, dy, dz, px, py, pz;
 	var otypes, oatt, oprob, oymin, oymax, onmin, onmax, osalts, oi, ot, at, vx, vy, vz, n, st, ytop;
-	vtypes = array(8, 9, 10, 11)
-	vsalts = array(26357617, 27357617, 28357617, 29357617)
-	otypes = array(15, 16, 17, 18, 19, 20)
-	oatt = array(3, 2, 1, 1, 1, 1)
-	oprob = array(1, 1, 0.30, 0.40, 0.22, 0.15)
-	oymin = array(4, 2, 2, 2, 2, 2)
-	oymax = array(height - 8, floor(height * 0.55), 16, 14, 16, 12)
-	onmin = array(6, 4, 3, 4, 3, 2)
-	onmax = array(10, 6, 5, 6, 5, 4)
-	osalts = array(30357617, 31357617, 32357617, 33357617, 34357617, 35357617)
+	vtypes = [8, 9, 10, 11]
+	vsalts = [26357617, 27357617, 28357617, 29357617]
+	otypes = [15, 16, 17, 18, 19, 20]
+	oatt = [3, 2, 1, 1, 1, 1]
+	oprob = [1, 1, 0.30, 0.40, 0.22, 0.15]
+	oymin = [4, 2, 2, 2, 2, 2]
+	oymax = [height - 8, floor(height * 0.55), 16, 14, 16, 12]
+	onmin = [6, 4, 3, 4, 3, 2]
+	onmax = [10, 6, 5, 6, 5, 4]
+	osalts = [30357617, 31357617, 32357617, 33357617, 34357617, 35357617]
 	for (cx = 0; cx < ceil(size / 8); cx++)
 	{
 		for (cz = 0; cz < ceil(size / 8); cz++)
@@ -1473,7 +1473,7 @@ function worldgenerator_mc_value3(seed, x, y, z, salt)
 function worldgenerator_lattice3(seed, salt, gx, gy, gz)
 {
 	var lat, i, j, k;
-	lat = array()
+	lat = []
 	for (k = 0; k < gz; k++)
 	{
 		for (j = 0; j < gy; j++)

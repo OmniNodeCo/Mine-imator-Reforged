@@ -1,6 +1,6 @@
 /// panel_draw(panel)
 /// @arg panel
-function panel_draw(panel)function panel_draw(panel)
+function panel_draw(panel)
 {
 	for (var t = 0; t < panel.tab_list_amount; t++)
 		panel.tab_list[t].raised = false

@@ -15,15 +15,15 @@ function mocap_import_bake(moc)
 	hobj = history_set(action_toolbar_import_mocap)
 
 	hobj.moc = moc
-	hobj.char_ids = array()
+	hobj.char_ids = []
 	hobj.char_amount = 0
-	hobj.grp_kf = array()
+	hobj.grp_kf = []
 	hobj.grp_amount = 0
-	hobj.reuse_kf = array()
-	hobj.reuse_vi = array()
-	hobj.reuse_old = array()
+	hobj.reuse_kf = []
+	hobj.reuse_vi = []
+	hobj.reuse_old = []
 	hobj.reuse_amount = 0
-	hobj.tl_ids = array()
+	hobj.tl_ids = []
 	hobj.tl_amount = 0
 
 	// Bake onto every selected rig

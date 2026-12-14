@@ -107,9 +107,9 @@ popup_contentcenter.version_label = "Reforged 1.1.3"
 	{
 		tbx_search = new_textbox(true, 0, "")
 		menu = 0
-		lists = array(undefined, undefined, undefined, undefined)
-		loading = array(false, false, false, false)
-		fail = array("", "", "", "")
+		lists = [undefined, undefined, undefined, undefined]
+		loading = [false, false, false, false]
+		fail = ["", "", "", ""]
 		filtered = []
 		scroll = 0
 		selected = undefined

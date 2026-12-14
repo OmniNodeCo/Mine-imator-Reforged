@@ -81,7 +81,7 @@ function addons_save()
 
 		// Installed file lists (used by the uninstaller)
 		var keys;
-		keys = array("shaders", "particles", "rigs")
+		keys = ["shaders", "particles", "rigs"]
 		for (var k = 0; k < 3; k++)
 		{
 			var files;

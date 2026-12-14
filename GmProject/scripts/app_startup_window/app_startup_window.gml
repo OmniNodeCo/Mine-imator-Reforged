@@ -21,7 +21,7 @@ function app_startup_window()
 	http_content_file = null
 	
 	// Video screen players (see video_slots)
-	video_slot_used = array()
+	video_slot_used = []
 	for (var i = 0; i < 8; i++)
 		video_slot_used[i] = false
 	

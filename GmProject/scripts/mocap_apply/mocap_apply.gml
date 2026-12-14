@@ -107,7 +107,7 @@ function mocap_apply(char, moc, hobj = null)
 		base = f * totalch
 		Wh = mocap_joint_world(moc, mapj[0], base)
 		Xh = mocap_mat_root_world(Wh)
-		hf = array(Xh[1], Xh[4], Xh[7])
+		hf = [Xh[1], Xh[4], Xh[7]]
 		if (tiprl >= 0)
 		{
 			toe = mocap_child_joint(moc, tiprl)
@@ -115,7 +115,7 @@ function mocap_apply(char, moc, hobj = null)
 			{
 				Wl = mocap_joint_world(moc, tiprl, base)
 				Wt = mocap_joint_world(moc, toe, base)
-				fsign += mocap_vec_dot(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]), hf)
+				fsign += mocap_vec_dot([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]], hf)
 			}
 		}
 		if (tippll >= 0)
@@ -125,7 +125,7 @@ function mocap_apply(char, moc, hobj = null)
 			{
 				Wl = mocap_joint_world(moc, tippll, base)
 				Wt = mocap_joint_world(moc, toe, base)
-				fsign += mocap_vec_dot(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]), hf)
+				fsign += mocap_vec_dot([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]], hf)
 			}
 		}
 	}
@@ -138,16 +138,16 @@ function mocap_apply(char, moc, hobj = null)
 			base = f * totalch
 			Wh = mocap_joint_world(moc, mapj[0], base)
 			Xh = mocap_mat_root_world(Wh)
-			hf = array(Xh[1], Xh[4], Xh[7])
+			hf = [Xh[1], Xh[4], Xh[7]]
 			if (mapj[7] >= 0 && mapj[8] >= 0 && tiprl >= 0)
 			{
 				Wj = mocap_joint_world(moc, mapj[7], base)
 				Wl = mocap_joint_world(moc, mapj[8], base)
 				Wt = mocap_joint_world(moc, tiprl, base)
-				d1 = mocap_vec_normalize(array(Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]))
-				d2 = mocap_vec_normalize(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]))
+				d1 = mocap_vec_normalize([Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]])
+				d2 = mocap_vec_normalize([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]])
 				dd = mocap_vec_dot(d1, d2)
-				comp = array(d2[0] - d1[0] * dd, d2[1] - d1[1] * dd, d2[2] - d1[2] * dd)
+				comp = [d2[0] - d1[0] * dd, d2[1] - d1[1] * dd, d2[2] - d1[2] * dd]
 				cn = sqrt(mocap_vec_dot(comp, comp))
 				if (cn > 0.000001)
 					fsign -= mocap_vec_dot(comp, hf) * cn
@@ -157,10 +157,10 @@ function mocap_apply(char, moc, hobj = null)
 				Wj = mocap_joint_world(moc, mapj[9], base)
 				Wl = mocap_joint_world(moc, mapj[10], base)
 				Wt = mocap_joint_world(moc, tippll, base)
-				d1 = mocap_vec_normalize(array(Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]))
-				d2 = mocap_vec_normalize(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]))
+				d1 = mocap_vec_normalize([Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]])
+				d2 = mocap_vec_normalize([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]])
 				dd = mocap_vec_dot(d1, d2)
-				comp = array(d2[0] - d1[0] * dd, d2[1] - d1[1] * dd, d2[2] - d1[2] * dd)
+				comp = [d2[0] - d1[0] * dd, d2[1] - d1[1] * dd, d2[2] - d1[2] * dd]
 				cn = sqrt(mocap_vec_dot(comp, comp))
 				if (cn > 0.000001)
 					fsign -= mocap_vec_dot(comp, hf) * cn
@@ -176,7 +176,7 @@ function mocap_apply(char, moc, hobj = null)
 	// values with their originals. The history object's counters are
 	// initialized by the caller once per import (this function only
 	// appends, so several characters can share one history entry)
-	tls = array(char)
+	tls = [char]
 	if (bodytl != null)
 		tls[array_length(tls)] = bodytl
 	if (headtl != null)
@@ -199,15 +199,15 @@ function mocap_apply(char, moc, hobj = null)
 	}
 	
 	// The value indices each kind of timeline bakes
-	vroot = array(e_value.POS_X, e_value.POS_Y, e_value.POS_Z, e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z)
-	vrot = array(e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z)
-	vlimb = array(e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z, e_value.BEND_ANGLE_X)
+	vroot = [e_value.POS_X, e_value.POS_Y, e_value.POS_Z, e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z]
+	vrot = [e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z]
+	vlimb = [e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z, e_value.BEND_ANGLE_X]
 	
 	// Carried lateral axes for the limbs
-	nr = array(0, 0, 0)
-	nl = array(0, 0, 0)
-	nrl = array(0, 0, 0)
-	nll = array(0, 0, 0)
+	nr = [0, 0, 0]
+	nl = [0, 0, 0]
+	nrl = [0, 0, 0]
+	nll = [0, 0, 0]
 	
 	// Bake one keyframe per motion frame
 	for (frame = 0; frame < frames; frame++)
@@ -223,12 +223,12 @@ function mocap_apply(char, moc, hobj = null)
 		ay = mocap_mat_to_gm(M, 1)
 		az = mocap_mat_to_gm(M, 2)
 		// Root motion, rotated into the character's initial frame
-		disp = mocap_mat_vec(K, array((Wh[9] - W0[9]) * s, (Wh[11] - W0[11]) * s, (Wh[10] - W0[10]) * s))
-		mocap_kf_write(char, pos, hobj, vroot, array(rootx + disp[0], rooty + disp[1], rootz + disp[2], ax, ay, az))
+		disp = mocap_mat_vec(K, [(Wh[9] - W0[9]) * s, (Wh[11] - W0[11]) * s, (Wh[10] - W0[10]) * s])
+		mocap_kf_write(char, pos, hobj, vroot, [rootx + disp[0], rooty + disp[1], rootz + disp[2], ax, ay, az])
 		
 		// The character's facing (part frame: +Y forward)
 		var face;
-		face = array(fsign * Xh[1], fsign * Xh[4], fsign * Xh[7])
+		face = [fsign * Xh[1], fsign * Xh[4], fsign * Xh[7]]
 		
 		// Body: spine relative to the hips
 		Xs = null
@@ -240,7 +240,7 @@ function mocap_apply(char, moc, hobj = null)
 			ax = mocap_mat_to_gm(M, 0)
 			ay = mocap_mat_to_gm(M, 1)
 			az = mocap_mat_to_gm(M, 2)
-			mocap_kf_write(bodytl, pos, hobj, vrot, array(ax, ay, az))
+			mocap_kf_write(bodytl, pos, hobj, vrot, [ax, ay, az])
 		}
 		
 		// Head: relative to the body (or the root when there is none)
@@ -251,7 +251,7 @@ function mocap_apply(char, moc, hobj = null)
 			ax = mocap_mat_to_gm(M, 0)
 			ay = mocap_mat_to_gm(M, 1)
 			az = mocap_mat_to_gm(M, 2)
-			mocap_kf_write(headtl, pos, hobj, vrot, array(ax, ay, az))
+			mocap_kf_write(headtl, pos, hobj, vrot, [ax, ay, az])
 		}
 		
 		// Limbs: the part is oriented along the upper limb direction
@@ -266,7 +266,7 @@ function mocap_apply(char, moc, hobj = null)
 			{
 				Wj = mocap_joint_world(moc, mapj[3], base)
 				Wl = mocap_joint_world(moc, mapj[4], base)
-				d1 = mocap_vec_normalize(array(Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]))
+				d1 = mocap_vec_normalize([Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]])
 				nr = mocap_limb_axis(d1, face, nr)
 				M = mocap_limb_lookat(nr, d1)
 				M = mocap_mat_mul(mocap_mat_transpose(Xpar), M)
@@ -274,13 +274,13 @@ function mocap_apply(char, moc, hobj = null)
 				if (tipr >= 0 && mocap_vec_dot(d1, d1) > 0)
 				{
 					Wt = mocap_joint_world(moc, tipr, base)
-					d2 = mocap_vec_normalize(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]))
+					d2 = mocap_vec_normalize([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]])
 					flex = radtodeg(arctan2(mocap_vec_dot(mocap_vec_cross(d1, d2), nr), mocap_vec_dot(d1, d2)))
 				}
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(armrtl, pos, hobj, vlimb, array(ax, ay, az, flex))
+				mocap_kf_write(armrtl, pos, hobj, vlimb, [ax, ay, az, flex])
 			}
 			else if (Xpar != null)
 			{
@@ -289,7 +289,7 @@ function mocap_apply(char, moc, hobj = null)
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(armrtl, pos, hobj, vlimb, array(ax, ay, az, 0))
+				mocap_kf_write(armrtl, pos, hobj, vlimb, [ax, ay, az, 0])
 			}
 		}
 		// Left arm
@@ -300,7 +300,7 @@ function mocap_apply(char, moc, hobj = null)
 			{
 				Wj = mocap_joint_world(moc, mapj[5], base)
 				Wl = mocap_joint_world(moc, mapj[6], base)
-				d1 = mocap_vec_normalize(array(Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]))
+				d1 = mocap_vec_normalize([Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]])
 				nl = mocap_limb_axis(d1, face, nl)
 				M = mocap_limb_lookat(nl, d1)
 				M = mocap_mat_mul(mocap_mat_transpose(Xpar), M)
@@ -308,13 +308,13 @@ function mocap_apply(char, moc, hobj = null)
 				if (tipl >= 0 && mocap_vec_dot(d1, d1) > 0)
 				{
 					Wt = mocap_joint_world(moc, tipl, base)
-					d2 = mocap_vec_normalize(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]))
+					d2 = mocap_vec_normalize([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]])
 					flex = radtodeg(arctan2(mocap_vec_dot(mocap_vec_cross(d1, d2), nl), mocap_vec_dot(d1, d2)))
 				}
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(armltl, pos, hobj, vlimb, array(ax, ay, az, flex))
+				mocap_kf_write(armltl, pos, hobj, vlimb, [ax, ay, az, flex])
 			}
 			else if (Xpar != null)
 			{
@@ -323,7 +323,7 @@ function mocap_apply(char, moc, hobj = null)
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(armltl, pos, hobj, vlimb, array(ax, ay, az, 0))
+				mocap_kf_write(armltl, pos, hobj, vlimb, [ax, ay, az, 0])
 			}
 		}
 		// Right leg
@@ -334,7 +334,7 @@ function mocap_apply(char, moc, hobj = null)
 			{
 				Wj = mocap_joint_world(moc, mapj[7], base)
 				Wl = mocap_joint_world(moc, mapj[8], base)
-				d1 = mocap_vec_normalize(array(Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]))
+				d1 = mocap_vec_normalize([Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]])
 				nrl = mocap_limb_axis(d1, face, nrl)
 				M = mocap_limb_lookat(nrl, d1)
 				M = mocap_mat_mul(mocap_mat_transpose(Xpar), M)
@@ -342,13 +342,13 @@ function mocap_apply(char, moc, hobj = null)
 				if (tiprl >= 0 && mocap_vec_dot(d1, d1) > 0)
 				{
 					Wt = mocap_joint_world(moc, tiprl, base)
-					d2 = mocap_vec_normalize(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]))
+					d2 = mocap_vec_normalize([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]])
 					flex = -radtodeg(arctan2(mocap_vec_dot(mocap_vec_cross(d1, d2), nrl), mocap_vec_dot(d1, d2)))
 				}
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(legrtl, pos, hobj, vlimb, array(ax, ay, az, flex))
+				mocap_kf_write(legrtl, pos, hobj, vlimb, [ax, ay, az, flex])
 			}
 			else if (Xpar != null)
 			{
@@ -357,7 +357,7 @@ function mocap_apply(char, moc, hobj = null)
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(legrtl, pos, hobj, vlimb, array(ax, ay, az, 0))
+				mocap_kf_write(legrtl, pos, hobj, vlimb, [ax, ay, az, 0])
 			}
 		}
 		// Left leg
@@ -368,7 +368,7 @@ function mocap_apply(char, moc, hobj = null)
 			{
 				Wj = mocap_joint_world(moc, mapj[9], base)
 				Wl = mocap_joint_world(moc, mapj[10], base)
-				d1 = mocap_vec_normalize(array(Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]))
+				d1 = mocap_vec_normalize([Wl[9] - Wj[9], Wl[11] - Wj[11], Wl[10] - Wj[10]])
 				nll = mocap_limb_axis(d1, face, nll)
 				M = mocap_limb_lookat(nll, d1)
 				M = mocap_mat_mul(mocap_mat_transpose(Xpar), M)
@@ -376,13 +376,13 @@ function mocap_apply(char, moc, hobj = null)
 				if (tippll >= 0 && mocap_vec_dot(d1, d1) > 0)
 				{
 					Wt = mocap_joint_world(moc, tippll, base)
-					d2 = mocap_vec_normalize(array(Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]))
+					d2 = mocap_vec_normalize([Wt[9] - Wl[9], Wt[11] - Wl[11], Wt[10] - Wl[10]])
 					flex = -radtodeg(arctan2(mocap_vec_dot(mocap_vec_cross(d1, d2), nll), mocap_vec_dot(d1, d2)))
 				}
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(legltl, pos, hobj, vlimb, array(ax, ay, az, flex))
+				mocap_kf_write(legltl, pos, hobj, vlimb, [ax, ay, az, flex])
 			}
 			else if (Xpar != null)
 			{
@@ -391,7 +391,7 @@ function mocap_apply(char, moc, hobj = null)
 				ax = mocap_mat_to_gm(M, 0)
 				ay = mocap_mat_to_gm(M, 1)
 				az = mocap_mat_to_gm(M, 2)
-				mocap_kf_write(legltl, pos, hobj, vlimb, array(ax, ay, az, 0))
+				mocap_kf_write(legltl, pos, hobj, vlimb, [ax, ay, az, 0])
 			}
 		}
 	}
@@ -424,26 +424,26 @@ function mocap_joints_map(moc)
 	njoints = moc[? "joints"]
 	
 	// Lowercased names once
-	nl = array()
+	nl = []
 	for (j = 0; j < njoints; j++)
 		nl[j] = string_lower(names[j])
 	
 	// Joint mapping, case-insensitive with the usual aliases
-	keys = array("hips", "spine", "head", "rarm", "rfarm", "larm", "lfarm", "rleg", "rshin", "lleg", "lshin")
-	aliases = array(
-		array("hips", "hip", "pelvis", "root", "bip01pelvis"),
-		array("spine2", "spine1", "spine", "chest", "torso", "lowerback", "abdomen", "upperback"),
-		array("head", "neck1", "neck"),
-		array("rightarm", "rightshoulder", "rshoulder", "ruparm", "arm_r", "rarm", "r_arm", "rightupperarm"),
-		array("rightforearm", "rightelbow", "relbow", "forearm_r", "rforearm", "rightlowerarm"),
-		array("leftarm", "leftshoulder", "lshoulder", "luparm", "arm_l", "larm", "l_arm", "leftupperarm"),
-		array("leftforearm", "leftelbow", "lelbow", "forearm_l", "lforearm", "leftlowerarm"),
-		array("rightupleg", "righthip", "rhip", "rleg", "r_leg", "rightleg", "thigh_r", "rupleg"),
-		array("rightknee", "rknee", "shin_r", "rshin", "r_shin", "rightshin", "rightlowerleg", "rightleg"),
-		array("leftupleg", "lefthip", "lhip", "lleg", "l_leg", "leftleg", "thigh_l", "lupleg"),
-		array("leftknee", "lknee", "shin_l", "lshin", "l_shin", "leftshin", "leftlowerleg", "leftleg")
-	)
-	mapj = array(-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1)
+	keys = ["hips", "spine", "head", "rarm", "rfarm", "larm", "lfarm", "rleg", "rshin", "lleg", "lshin"]
+	aliases = [
+		["hips", "hip", "pelvis", "root", "bip01pelvis"],
+		["spine2", "spine1", "spine", "chest", "torso", "lowerback", "abdomen", "upperback"],
+		["head", "neck1", "neck"],
+		["rightarm", "rightshoulder", "rshoulder", "ruparm", "arm_r", "rarm", "r_arm", "rightupperarm"],
+		["rightforearm", "rightelbow", "relbow", "forearm_r", "rforearm", "rightlowerarm"],
+		["leftarm", "leftshoulder", "lshoulder", "luparm", "arm_l", "larm", "l_arm", "leftupperarm"],
+		["leftforearm", "leftelbow", "lelbow", "forearm_l", "lforearm", "leftlowerarm"],
+		["rightupleg", "righthip", "rhip", "rleg", "r_leg", "rightleg", "thigh_r", "rupleg"],
+		["rightknee", "rknee", "shin_r", "rshin", "r_shin", "rightshin", "rightlowerleg", "rightleg"],
+		["leftupleg", "lefthip", "lhip", "lleg", "l_leg", "leftleg", "thigh_l", "lupleg"],
+		["leftknee", "lknee", "shin_l", "lshin", "l_shin", "leftshin", "leftlowerleg", "leftleg"]
+	]
+	mapj = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
 	for (i = 0; i < array_length(keys); i++)
 	{
 		for (j = 0; j < njoints; j++)

@@ -55,7 +55,7 @@ function version_newer(a, b)
 function version_tokens(str)
 {
 	var tokens, token;
-	tokens = array()
+	tokens = []
 	token = ""
 	
 	for (var i = 1; i <= string_length(str); i++)

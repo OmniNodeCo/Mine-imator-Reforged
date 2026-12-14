@@ -94,7 +94,7 @@ function tl_video_screen_restore(screen_tl)
 	
 	// Rebuild the part's cached shape textures from the model's texture map
 	with (screen_tl)
-		render_update_tl_resource()
+		tl_update_render_res()
 	
 	video_last_tex = -1
 }

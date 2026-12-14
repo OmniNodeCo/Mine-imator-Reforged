@@ -49,8 +49,8 @@ function popup_contentcenter_draw()
 	
 	// ---- Menu column (the center's menus) ----
 	var menunames, menuicons;
-	menunames = array("contentmenurigs", "contentmenushaders", "contentmenuaddons", "contentmenuparticles")
-	menuicons = array(icons.CHARACTER, icons.STAR, icons.LIBRARY, icons.CLOUD)
+	menunames = ["contentmenurigs", "contentmenushaders", "contentmenuaddons", "contentmenuparticles"]
+	menuicons = [icons.CHARACTER, icons.STAR, icons.LIBRARY, icons.CLOUD]
 	
 	for (var m = 0; m < 4; m++)
 	{

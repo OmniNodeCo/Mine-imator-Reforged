@@ -156,18 +156,18 @@ function action_physics_apply()
 		
 		with (hobj)
 		{
-			row_tl = array()
-			row_pos = array()
-			row_vi = array()
-			row_val = array()
+			row_tl = []
+			row_pos = []
+			row_vi = []
+			row_val = []
 			row_amount = 0
-			grp_kf = array()
+			grp_kf = []
 			grp_amount = 0
-			reuse_kf = array()
-			reuse_vi = array()
-			reuse_old = array()
+			reuse_kf = []
+			reuse_vi = []
+			reuse_old = []
 			reuse_amount = 0
-			tl_ids = array()
+			tl_ids = []
 			tl_amount = 0
 		}
 		

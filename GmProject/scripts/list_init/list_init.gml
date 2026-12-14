@@ -1568,10 +1568,9 @@ function list_init(name)
 				
 				// Packs marked as beta (e.g. imported Minecraft shaderpack
 				// approximations) get a badge in the menu
+				menu_add_item(i, pack[?"name"])
 				if (!is_undefined(pack[?"beta"]) && pack[?"beta"])
-					menu_add_item(i, pack[?"name"], null, null, null, icons.BETA)
-				else
-					menu_add_item(i, pack[?"name"])
+					list_item_last.icon_right = icons.BETA
 			}
 			
 			if (ds_list_size(shader_pack_list) > 0)
