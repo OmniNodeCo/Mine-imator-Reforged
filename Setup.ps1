@@ -764,8 +764,20 @@ switch ($actionKey) {
             --parallel $jobs `
             --config Release 2>&1 | Tee-Object -FilePath $releaseBuildLog
         if ($LASTEXITCODE -ne 0) {
-            $tail = (Get-Content -LiteralPath $releaseBuildLog | Select-Object -Last 20) -join " | "
-            throw "Release build failed for $($cmakeArchitecture): $tail"
+            # The /MP echo list buries the actual diagnostics; surface the
+            # compiler/linker error lines (anywhere in the log), falling
+            # back to the tail when no recognizable error line exists
+            $errorLines = Get-Content -LiteralPath $releaseBuildLog |
+                Where-Object { $_ -match "error C\d|LNK\d{4}|fatal error|error MSB\d+|: error|Build FAILED" } |
+                ForEach-Object { $_.Trim() } |
+                Select-Object -First 12
+            if (-not $errorLines) {
+                $errorLines = Get-Content -LiteralPath $releaseBuildLog |
+                    Select-Object -Last 12
+            }
+            $detail = ($errorLines -join " | ")
+            if ($detail.Length -gt 1500) { $detail = $detail.Substring(0, 1500) }
+            throw "Release build failed for $($cmakeArchitecture): $detail"
         }
         & $cmake `
             --install $buildReleaseDirectory `

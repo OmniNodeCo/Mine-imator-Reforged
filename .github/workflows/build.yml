@@ -19,6 +19,11 @@ on:
       - "Branding/**"
   pull_request:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "Only build this platform (empty = all): windows, linux, macos"
+        required: false
+        default: ""
   # Auto-build the commit a tag-triggered Release published, so a re-run of
   # the Release workflow can bundle fresh binaries without a manual dispatch.
   # (workflow_run only fires for workflows on the default branch.)
@@ -107,7 +112,9 @@ jobs:
 
   build:
     name: Build (${{ matrix.id }})
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: >-
+      (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+      && (github.event_name != 'workflow_dispatch' || !inputs.platform || matrix.id == inputs.platform)
     strategy:
       fail-fast: false
       matrix:
