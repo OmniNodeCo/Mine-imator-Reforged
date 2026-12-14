@@ -56,7 +56,11 @@ if (WIN32)
 
 else()
 
-	set(DEV_DIR "~/Dev")
+	if (DEFINED ENV{DEV_DIR})
+		set(DEV_DIR "$ENV{DEV_DIR}")
+	else()
+		set(DEV_DIR "$ENV{HOME}/Dev")
+	endif()
 	add_definitions("-DOS_UNIX")
 	add_compile_options("-Wall")
 	add_compile_options("-Wno-overloaded-virtual")

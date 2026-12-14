@@ -555,6 +555,13 @@ function Build-TensorFlow {
     Copy-Item `
         -Path (Join-Path $tensorflowDirectory "tensorflow\lite\*") `
         -Destination $deployLite -Recurse -Force
+    # tensorflow/lite/core/c/c_api_types.h includes a header from the
+    # compiler tree - ship it with the deploy so -I <deploy> suffices
+    $deployMlir = Join-Path $tensorflowDeployDirectory "tensorflow\compiler\mlir\lite\core\c"
+    New-Item -ItemType Directory -Path $deployMlir -Force | Out-Null
+    Copy-Item `
+        -Path (Join-Path $tensorflowDirectory "tensorflow\compiler\mlir\lite\core\c\*") `
+        -Destination $deployMlir -Recurse -Force
     Copy-Item -Path (Join-Path $tensorflowDirectory "LICENSE") -Destination $tensorflowDeployDirectory
 
     # The multi-config build puts every archive under Release\; skip the

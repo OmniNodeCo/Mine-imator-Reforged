@@ -339,6 +339,11 @@ build_tflite() {
     rm -rf -- "$tensorflow_deploy_directory"
     mkdir -p "$tensorflow_deploy_directory/tensorflow/lite"
     cp -R "$tensorflow_directory/tensorflow/lite/." "$tensorflow_deploy_directory/tensorflow/lite/"
+    # tensorflow/lite/core/c/c_api_types.h includes a header from the
+    # compiler tree - ship it with the deploy so -I <deploy> suffices
+    mkdir -p "$tensorflow_deploy_directory/tensorflow/compiler/mlir/lite/core/c"
+    cp -R "$tensorflow_directory/tensorflow/compiler/mlir/lite/core/c/." \
+        "$tensorflow_deploy_directory/tensorflow/compiler/mlir/lite/core/c/"
     cp "$tensorflow_directory/LICENSE" "$tensorflow_deploy_directory/LICENSE"
 
     member_archives=""
