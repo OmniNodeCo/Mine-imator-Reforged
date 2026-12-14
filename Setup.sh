@@ -367,6 +367,7 @@ build_tflite() {
         "$tensorflow_build_directory"/_deps/xnnpack-build/libmicrokernels-prod.a \
         "$tensorflow_build_directory"/_deps/farmhash-build/libfarmhash.a \
         "$tensorflow_build_directory"/_deps/fft2d-build/libfft2d_fftsg.a \
+        "$tensorflow_build_directory"/_deps/fft2d-build/libfft2d_fftsg2d.a \
         "$tensorflow_build_directory"/_deps/flatbuffers-build/libflatbuffers.a \
         "$tensorflow_build_directory"/_deps/gemmlowp-build/libeight_bit_int_gemm.a
     do
@@ -508,7 +509,7 @@ case "$action_key" in
             cat "$dev_directory/release-build.log"
         else
             cat "$dev_directory/release-build.log"
-            detail=$(grep -E "undefined reference|cannot find|error:|Error [0-9]|ld: " \
+            detail=$(grep -E "undefined reference|cannot find|error:|Error [0-9]|fatal" \
                 "$dev_directory/release-build.log" | head -n 12 | tr '\n' ' ' || true)
             echo "Release build failed: ${detail:-no diagnostics captured}" >&2
             exit 1

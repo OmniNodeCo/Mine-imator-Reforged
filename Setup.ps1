@@ -567,7 +567,7 @@ function Build-TensorFlow {
     # The multi-config build puts every archive under Release\; skip the
     # duplicates (fft2d variants share symbols) and the unused sets
     # (protobuf, microkernels-all - the app links microkernels-prod)
-    $excluded = @("*protobuf*", "*fft2d_fft4f2d*", "*fft2d_fftsg2d*", "*fft2d_fftsg3d*", "*fft2d_shrtdct*", "*microkernels-all*")
+    $excluded = @("*protobuf*", "*fft2d_fft4f2d*", "*fft2d_fftsg3d*", "*fft2d_shrtdct*", "*microkernels-all*")
     $libraries = Get-ChildItem -LiteralPath $tensorflowBuildDirectory -Recurse -Filter "*.lib" |
         Where-Object {
             $relative = $_.FullName.Substring($tensorflowBuildDirectory.Length + 1)

@@ -166,7 +166,7 @@ runs:
       run: |
         set -o pipefail
         if ! ./Setup.sh Qt 2>&1 | tee /tmp/setup-qt.log; then
-          echo "::error::Setup.sh Qt (Linux) failed: $(tail -n 4 /tmp/setup-qt.log | tr '\n' ' ' | cut -c1-600)"
+          echo "::error::Setup.sh Qt (Linux) failed: $(tail -n 4 /tmp/setup-qt.log | tr '\n' ' ' | cut -c1-2400)"
           exit 1
         fi
 
@@ -178,7 +178,7 @@ runs:
       run: |
         set -o pipefail
         if ! ./Setup.sh Qt x86_64 2>&1 | tee /tmp/setup-qt.log; then
-          echo "::error::Setup.sh Qt (macOS) failed: $(tail -n 4 /tmp/setup-qt.log | tr '\n' ' ' | cut -c1-600)"
+          echo "::error::Setup.sh Qt (macOS) failed: $(tail -n 4 /tmp/setup-qt.log | tr '\n' ' ' | cut -c1-2400)"
           exit 1
         fi
 
@@ -202,7 +202,7 @@ runs:
       run: |
         set -o pipefail
         if ! ./Setup.sh Release 2>&1 | tee /tmp/setup-release.log; then
-          echo "::error::Setup.sh Release (Linux) failed: $(tail -n 4 /tmp/setup-release.log | tr '\n' ' ' | cut -c1-600)"
+          echo "::error::Setup.sh Release (Linux) failed: $(tail -n 4 /tmp/setup-release.log | tr '\n' ' ' | cut -c1-2400)"
           exit 1
         fi
 
@@ -212,7 +212,7 @@ runs:
       run: |
         set -o pipefail
         if ! ./Setup.sh Release x86_64 2>&1 | tee /tmp/setup-release.log; then
-          echo "::error::Setup.sh Release (macOS) failed: $(tail -n 4 /tmp/setup-release.log | tr '\n' ' ' | cut -c1-600)"
+          echo "::error::Setup.sh Release (macOS) failed: $(tail -n 4 /tmp/setup-release.log | tr '\n' ' ' | cut -c1-2400)"
           exit 1
         fi
 
