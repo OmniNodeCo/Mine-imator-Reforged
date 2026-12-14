@@ -521,8 +521,9 @@ function Build-TensorFlow {
         "-DTFLITE_ENABLE_XNNPACK=ON" `
         "-DTFLITE_ENABLE_NNAPI=OFF" `
         "-DTFLITE_ENABLE_GPU=OFF" `
-        "-DCMAKE_C_FLAGS_RELEASE=/MT /O2 /DNDEBUG" `
-        "-DCMAKE_CXX_FLAGS_RELEASE=/MT /O2 /DNDEBUG" `
+        # The app links the static CRT (/MT). With CMP0091 NEW, /MT in
+        # CMAKE_*_FLAGS is ignored - the runtime must be selected here
+        "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded" `
         "-DFETCHCONTENT_SOURCE_DIR_EIGEN=$eigenSource" `
         "-DFETCHCONTENT_SOURCE_DIR_FFT2D=$fft2dSource" `
         "-DFETCHCONTENT_SOURCE_DIR_NEON2SSE=$neon2sseSource" `
