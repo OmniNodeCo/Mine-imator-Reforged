@@ -22,7 +22,11 @@ runs:
     - name: Resolve TensorFlow Lite cache key
       shell: bash
       run: |
-        echo "TFLITE_RECIPE=${{ hashFiles('Setup.sh', 'Setup.ps1') }}" >> "$GITHUB_ENV"
+        case "${{ inputs.platform }}" in
+          windows) script="Setup.ps1" ;;
+          *) script="Setup.sh" ;;
+        esac
+        echo "TFLITE_RECIPE=$(git hash-object "$script")" >> "$GITHUB_ENV"
 
     - name: Resolve artifact name
       id: names
