@@ -64,9 +64,9 @@ function tab_timeline_editor_info()
 		
 		// Choose / remove
 		tab_control_button_label()
-		draw_button_label("timelineeditorvideochoose", dx, dy, tl_edit.video_file = "" ? dw : dw - 100, icons.CAMERA, e_button.PRIMARY, action_tl_video_file_open)
+		draw_button_label("timelineeditorvideochoose", dx, dy, tl_edit.video_file = "" ? dw : dw - 100, icons.CAMERA, e_button.FILLED, action_tl_video_file_open)
 		if (tl_edit.video_file != "")
-			draw_button_label("timelineeditorvideoremove", dx + dw - 96, dy, 96, null, null, e_button.SECONDARY, action_tl_video_file_remove)
+			draw_button_label("timelineeditorvideoremove", dx + dw - 96, dy, 96, null, null, e_button.NORMAL, action_tl_video_file_remove)
 		tab_next()
 		
 		// Volume

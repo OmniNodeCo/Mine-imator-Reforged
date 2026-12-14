@@ -20,7 +20,7 @@ function popup_addons_draw()
 	draw_set_font(font_heading)
 	draw_image(spr_icons, icons.BETA, dx + pad + 28 + string_width(text_get("addoncaption")) + 12, dy + pad + 14, 1, 1, c_accent, 1)
 	
-	if (draw_button_label("addoninstall", dx + pad + 176, dy + pad + 2, null, icons.DOWNLOAD, e_button.SECONDARY, null, e_anchor.LEFT))
+	if (draw_button_label("addoninstall", dx + pad + 176, dy + pad + 2, null, icons.DOWNLOAD, e_button.NORMAL, null, e_anchor.LEFT))
 		action_install_addon()
 
 	draw_label(text_get("addoncount", ds_list_size(addon_list)), dx + dw - pad, dy + pad + 14, fa_right, fa_middle, c_text_tertiary, a_text_tertiary, font_caption)
@@ -153,11 +153,11 @@ function popup_addons_draw()
 
 		if (ds_list_size(addon[?"rigs"]) > 0)
 		{
-			if (draw_button_label("addonimport", detx + 16, buttony, null, icons.ASSET_IMPORT, e_button.PRIMARY, null, e_anchor.LEFT))
+			if (draw_button_label("addonimport", detx + 16, buttony, null, icons.ASSET_IMPORT, e_button.FILLED, null, e_anchor.LEFT))
 				action_addon_import_rigs()
 		}
 
-		if (draw_button_label("addonuninstall", detx + detw - 16, buttony, null, icons.DELETE, e_button.SECONDARY, null, e_anchor.RIGHT))
+		if (draw_button_label("addonuninstall", detx + detw - 16, buttony, null, icons.DELETE, e_button.NORMAL, null, e_anchor.RIGHT))
 			action_addon_uninstall()
 	}
 	else

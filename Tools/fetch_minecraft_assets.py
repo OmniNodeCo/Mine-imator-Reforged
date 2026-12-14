@@ -69,7 +69,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(SCRIPT_DIR)
 DEFAULT_MINECRAFT_DIR = os.path.join(
     REPO_ROOT, "GmProject", "datafiles", "Data", "Minecraft")
-DEFAULT_TEMPLATE = "26.3-snapshot-9"
+DEFAULT_TEMPLATE = "26.4"
 DEFAULT_CACHE = os.path.join(
     os.path.expanduser("~"), ".cache", "mine-imator-reforged", "mc-assets")
 
@@ -807,7 +807,7 @@ def run_self_test(args):
         orig = template["spec"]
         check("version stamped", regen["version"] == "9.9.9")
         check("format kept",
-              regen["format"] == orig["format"] == 9, str(regen["format"]))
+              regen["format"] == orig["format"], str(regen["format"]))
         for key in ("block_textures", "block_textures_animated",
                     "item_textures", "model_textures", "particle_textures"):
             same_prefix = regen[key][:len(orig[key])] == orig[key]
@@ -818,7 +818,11 @@ def run_self_test(args):
               all(r in regen["block_textures_animated"]
                   for r in REQUIRED_ANIMATED))
         for key in ("characters", "blocks", "special_blocks", "biomes",
-                    "armor", "map_colors"):
+                    "armor", "map_colors", "armor_trims", "equipment",
+                    "blocks_build", "blocks_snowy", "blocks_waterlogged",
+                    "blocks_timeline_enabled", "build_states"):
+            if key not in orig:
+                continue
             check("authored section kept: %s" % key,
                   regen[key] == orig[key])
 
@@ -837,21 +841,36 @@ def run_self_test(args):
         # "renamed upstream" texture, and modify one vanilla texture - the
         # generated package must still ship every one of them (overlay +
         # fill-missing), while the modified vanilla file keeps the jar bytes.
+        # Authored/fallback texture discovery. 26.3- (format 9) named the
+        # authored block textures *_shelf_*.png; 26.4+ (format 10) uses the
+        # plain *_shelf.png suffix.
         authored_tex = sorted(
             n for n in template["extras"]
             if n.startswith("assets/minecraft/textures/entity/mineimator/"))
         shelf_tex = sorted(
             n for n in template["extras"]
             if n.startswith("assets/minecraft/textures/block/")
-            and "_shelf_" in n)
+            and ("_shelf_" in n or n.endswith("_shelf.png")))
         if not (authored_tex and shelf_tex):
             check("template has authored textures to strip",
                   False, "mineimator/block texture sets empty")
         else:
             strip = (set(template["authored"]) | set(authored_tex)
                      | set(shelf_tex[:1]))
-            # A texture the "new vanilla jar" no longer ships (renamed).
-            renamed = "assets/minecraft/textures/item/jungle_temple_map.png"
+            # A texture the "new vanilla jar" no longer ships (renamed
+            # upstream). Pick any manifest-referenced item texture the
+            # template carries, so the probe survives upstream renames
+            # (26.4 renamed jungle_temple_map -> jungle_pyramid_map).
+            renamed = None
+            for tex in template["spec"].get("item_textures", []):
+                cand = "assets/minecraft/textures/%s.png" % tex.split(" ")[0]
+                if cand in template["extras"]:
+                    renamed = cand
+                    break
+            if renamed is None:
+                renamed = sorted(
+                    n for n in template["extras"]
+                    if n.startswith("assets/minecraft/textures/item/"))[0]
             strip.add(renamed)
             stone = "assets/minecraft/textures/block/stone.png"
             modified = b"\x89PNG-modified-vanilla"

@@ -164,7 +164,7 @@ function tab_settings_program()
 		
 		// Run the performance test
 		tab_control_button_label()
-		if (draw_button_label("settingsperformancetest", dx + dw, dy, null, icons.ROCKETSHIP, e_button.PRIMARY, null, e_anchor.RIGHT, perf_test_state = 1))
+		if (draw_button_label("settingsperformancetest", dx + dw, dy, null, icons.ROCKETSHIP, e_button.FILLED, null, e_anchor.RIGHT, perf_test_state = 1))
 			action_performance_test()
 		tab_next()
 		

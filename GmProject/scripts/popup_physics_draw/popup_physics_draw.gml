@@ -34,7 +34,7 @@ function popup_physics_draw()
 					ds_list_add(rigroots, id)
 				}
 			}
-			else if (type = e_tl_type.BODYPART && part_of != null
+			else if (type = e_tl_type.MODEL_PART && part_of != null
 				&& (part_of.type = e_tl_type.CHARACTER || part_of.type = e_tl_type.SPECIAL_BLOCK || part_of.type = e_tl_type.MODEL)
 				&& ds_list_find_index(rigroots, part_of) < 0)
 			{
@@ -176,7 +176,7 @@ function popup_physics_draw()
 	canbake = (popup.mode = 4 ? selscenery > 0 : (popup.mode = 5 ? selrigs > 0 : selcount > 0))
 
 	tab_control_button_label()
-	if (draw_button_label("physicsapply", dx + dw, dy, null, null, e_button.PRIMARY, null, e_anchor.RIGHT, !canbake))
+	if (draw_button_label("physicsapply", dx + dw, dy, null, null, e_button.FILLED, null, e_anchor.RIGHT, !canbake))
 	{
 		if (action_physics_apply())
 			popup_close()

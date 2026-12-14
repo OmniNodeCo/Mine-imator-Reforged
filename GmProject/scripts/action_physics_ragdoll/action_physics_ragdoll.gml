@@ -36,7 +36,7 @@ function action_physics_ragdoll(hobj, gravity, floorauto, floorv, amplitude, per
 			if (ds_list_find_index(roots, id) < 0)
 				ds_list_add(roots, id)
 		}
-		else if (type = e_tl_type.BODYPART && part_of != null
+		else if (type = e_tl_type.MODEL_PART && part_of != null
 			&& (part_of.type = e_tl_type.CHARACTER || part_of.type = e_tl_type.SPECIAL_BLOCK || part_of.type = e_tl_type.MODEL)
 			&& ds_list_find_index(roots, part_of) < 0)
 		{
@@ -49,7 +49,7 @@ function action_physics_ragdoll(hobj, gravity, floorauto, floorv, amplitude, per
 		with (roots[|r])
 		{
 		// ---- Collect the full body-part tree (nested subparts included) ----
-		// Parts are BODYPART timelines parented into tree_list; a flat
+		// Parts are MODEL_PART timelines parented into tree_list; a flat
 		// part_list only ever holds the direct parts and misses everything
 		// nested (lower arms, hats, ...).
 		var parts, depths;
@@ -183,7 +183,7 @@ function action_physics_ragdoll(hobj, gravity, floorauto, floorv, amplitude, per
 /// @arg depth
 /// @arg parts
 /// @arg depths
-/// @desc Recursively collects the timeline's body-part tree (BODYPART
+/// @desc Recursively collects the timeline's body-part tree (MODEL_PART
 /// children, nested subparts included) with their chain depth.
 
 function physics_ragdoll_collect_tree(tl, depth, parts, depths)
@@ -193,7 +193,7 @@ function physics_ragdoll_collect_tree(tl, depth, parts, depths)
 	{
 		child = tl.tree_list[|i]
 		
-		if (child.type = e_tl_type.BODYPART)
+		if (child.type = e_tl_type.MODEL_PART)
 		{
 			ds_list_add(parts, child)
 			ds_list_add(depths, depth)

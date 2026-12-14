@@ -25,7 +25,7 @@ function action_toolbar_import_mocap_video()
 				if (ds_list_find_index(rigroots, id) < 0)
 					ds_list_add(rigroots, id)
 			}
-			else if (type = e_tl_type.BODYPART && part_of != null
+			else if (type = e_tl_type.MODEL_PART && part_of != null
 				&& (part_of.type = e_tl_type.CHARACTER || part_of.type = e_tl_type.SPECIAL_BLOCK || part_of.type = e_tl_type.MODEL)
 				&& ds_list_find_index(rigroots, part_of) < 0)
 			{

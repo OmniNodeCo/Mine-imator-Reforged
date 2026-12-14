@@ -302,7 +302,7 @@ function popup_contentcenter_draw_details(item, detx, dety, detw, deth)
 	if (contentcenter_ispage(item))
 	{
 		// Page-only item: the only action is opening the author's page
-		if (draw_button_label("contentopenpage", detx + pad, buttony, null, icons.LINK, e_button.PRIMARY))
+		if (draw_button_label("contentopenpage", detx + pad, buttony, null, icons.LINK, e_button.FILLED))
 		{
 			log("Content center: opening download page", item[?"url"])
 			url_open(item[?"url"])
@@ -321,14 +321,14 @@ function popup_contentcenter_draw_details(item, detx, dety, detw, deth)
 			installlabel = text_get("contentinstall")
 		
 		if (downloadingthis)
-			draw_button_label("contentdownloadingbtn", detx + pad, buttony, 150, icons.DOWNLOAD, e_button.PRIMARY, null, e_anchor.LEFT, true)
-		else if (draw_button_label("contentinstall", detx + pad, buttony, 150, icons.DOWNLOAD, e_button.PRIMARY, null, e_anchor.LEFT, busy))
+			draw_button_label("contentdownloadingbtn", detx + pad, buttony, 150, icons.DOWNLOAD, e_button.FILLED, null, e_anchor.LEFT, true)
+		else if (draw_button_label("contentinstall", detx + pad, buttony, 150, icons.DOWNLOAD, e_button.FILLED, null, e_anchor.LEFT, busy))
 			action_contentcenter_install()
 		
 		// Secondary: open the author's page (fallback for direct downloads)
 		if (!is_undefined(item[?"url"]))
 		{
-			if (draw_button_label("contentopenpage", detx + pad + 158, buttony, null, icons.LINK, e_button.SECONDARY))
+			if (draw_button_label("contentopenpage", detx + pad + 158, buttony, null, icons.LINK, e_button.NORMAL))
 			{
 				log("Content center: opening download page", item[?"url"])
 				url_open(item[?"url"])

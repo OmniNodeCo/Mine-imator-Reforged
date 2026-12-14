@@ -1206,7 +1206,7 @@ function action_worldgenerator_generate()
 	// browsing for a .schematic file, undo restores the previous bench
 	// scenery)
 	var res;
-	res = new_res(fn, e_res_type.SCENERY)
+	res = new_res(fn, e_res_type.SCHEMATIC)
 	if (res.replaced)
 	{
 		res_edit = res
@@ -1214,7 +1214,7 @@ function action_worldgenerator_generate()
 	}
 	else
 	{
-		history_set_res(action_bench_scenery, fn, bench_settings.scenery, res)
+		history_set_res(action_bench_schematic, fn, bench_settings.scenery, res)
 		with (res)
 			res_load()
 		bench_settings.scenery = res

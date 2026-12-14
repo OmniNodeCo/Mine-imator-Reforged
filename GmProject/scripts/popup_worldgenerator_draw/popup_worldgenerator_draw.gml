@@ -92,7 +92,7 @@ function popup_worldgenerator_draw()
 	// with the loading screen and closes itself when done - closing this
 	// popup after generating would cancel the load before it starts
 	tab_control_button_label()
-	if (draw_button_label("worldgeneratorgenerate", dx + dw, dy, null, null, e_button.PRIMARY, null, e_anchor.RIGHT, false))
+	if (draw_button_label("worldgeneratorgenerate", dx + dw, dy, null, null, e_button.FILLED, null, e_anchor.RIGHT, false))
 		action_worldgenerator_generate()
 	tab_next()
 }

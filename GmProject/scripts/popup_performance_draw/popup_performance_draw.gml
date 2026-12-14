@@ -106,8 +106,8 @@ function popup_performance_draw()
 	// ---- Run test ----
 	tab_control_button_label()
 	if (perf_test_state = 1)
-		draw_button_label("performancerunning", dx + dw, dy, null, icons.ROCKETSHIP, e_button.PRIMARY, null, e_anchor.RIGHT, true)
-	else if (draw_button_label("performancerun", dx + dw, dy, null, icons.ROCKETSHIP, e_button.PRIMARY, null, e_anchor.RIGHT))
+		draw_button_label("performancerunning", dx + dw, dy, null, icons.ROCKETSHIP, e_button.FILLED, null, e_anchor.RIGHT, true)
+	else if (draw_button_label("performancerun", dx + dw, dy, null, icons.ROCKETSHIP, e_button.FILLED, null, e_anchor.RIGHT))
 		performance_test_start(true)
 	tab_next()
 }
