@@ -231,11 +231,12 @@ set(LIBS ${LIBS} "${EXT_DIR}/libavutil.a")
 
 # TensorFlow Lite (in-app video-to-mocap conversion). TFLITE_ROOT must
 # contain the TensorFlow Lite headers (tensorflow/lite/...) and the
-# single merged archive built by the Setup scripts' TensorFlow action
-# (libtensorflow_lite_all.a / .lib - one archive so the static
-# libraries' circular dependencies resolve on every linker). Without
-# it the app still builds and runs; mocap_video_convert then fails
-# gracefully and the GML layer shows the regular import-failed toast.
+# libraries built by the Setup scripts' TensorFlow action: on Windows
+# the individual archives under lib/ (MSVC's linker iterates them to
+# closure), elsewhere the single merged libtensorflow_lite_all.a that
+# GNU ld needs. Without it the app still builds and runs;
+# mocap_video_convert then fails gracefully and the GML layer shows
+# the regular import-failed toast.
 if (NOT DEFINED TFLITE_ROOT)
 	if (DEFINED ENV{TFLITE_ROOT})
 		set(TFLITE_ROOT "$ENV{TFLITE_ROOT}")
@@ -247,7 +248,14 @@ if (EXISTS "${TFLITE_ROOT}/tensorflow/lite/core/c/c_api.h")
 	add_definitions(-DTFLITE_AVAILABLE)
 	set(INCLUDE_DIRS ${INCLUDE_DIRS} "${TFLITE_ROOT}")
 	if (WIN32)
-		set(LIBS ${LIBS} "${TFLITE_ROOT}/libtensorflow_lite_all.lib")
+		# The Windows deploy ships every archive separately under lib\;
+		# MSVC's linker iterates the library list until closure, so the
+		# circular dependencies between them resolve without merging
+		file(GLOB TFLITE_LIBS "${TFLITE_ROOT}/lib/*.lib")
+		if (NOT TFLITE_LIBS)
+			message(FATAL_ERROR "TensorFlow Lite deploy at ${TFLITE_ROOT} has no archives in lib/")
+		endif()
+		set(LIBS ${LIBS} ${TFLITE_LIBS})
 	else()
 		set(LIBS ${LIBS} "${TFLITE_ROOT}/libtensorflow_lite_all.a")
 	endif()

@@ -411,9 +411,13 @@ function Build-TensorFlow {
         throw "The TensorFlow Lite build is only validated for x64."
     }
 
-    $combinedLibrary = Join-Path $tensorflowDeployDirectory "libtensorflow_lite_all.lib"
+    $deployLibDirectory = Join-Path $tensorflowDeployDirectory "lib"
 
-    if (Test-Path -LiteralPath $combinedLibrary -PathType Leaf) {
+    $deployedLibraries = @()
+    if (Test-Path -LiteralPath $deployLibDirectory -PathType Container) {
+        $deployedLibraries = @(Get-ChildItem -LiteralPath $deployLibDirectory -Filter "*.lib")
+    }
+    if ($deployedLibraries.Count -ge 30) {
         Write-Host "TensorFlow Lite deploy already exists at $tensorflowDeployDirectory; reusing it."
         return
     }
@@ -565,34 +569,40 @@ function Build-TensorFlow {
     Copy-Item -Path (Join-Path $tensorflowDirectory "LICENSE") -Destination $tensorflowDeployDirectory
 
     # The multi-config build puts every archive under Release\; skip the
-    # duplicates (fft2d variants share symbols) and the unused sets
-    # (protobuf, microkernels-all - the app links microkernels-prod)
+    # unused sets (protobuf, the extra fft2d variants, and
+    # microkernels-all which duplicates microkernels-prod's symbols).
+    # Every remaining archive is deployed as-is under lib\ and linked
+    # individually: MSVC's linker iterates the library list until
+    # closure, so the static libraries' circular dependencies
+    # (ruy/abseil/cpuinfo) resolve without merging them into a single
+    # archive (GNU ld, in contrast, needs the merged
+    # libtensorflow_lite_all.a the Setup.sh deploy produces).
     $excluded = @("*protobuf*", "*fft2d_fft4f2d*", "*fft2d_fftsg3d*", "*fft2d_shrtdct*", "*microkernels-all*")
-    $libraries = Get-ChildItem -LiteralPath $tensorflowBuildDirectory -Recurse -Filter "*.lib" |
+    $libraries = @(Get-ChildItem -LiteralPath $tensorflowBuildDirectory -Recurse -Filter "*.lib" |
         Where-Object {
             $relative = $_.FullName.Substring($tensorflowBuildDirectory.Length + 1)
-            $relative -match '\\Release\\' -and
+            # The main targets output to <build>\Release\ (relative path
+            # "Release\..." with no leading backslash), subproject targets
+            # to ...\Release\... - anchor both
+            $relative -match '(^|\\)Release\\' -and
             -not ($excluded | Where-Object { $relative -like $_ })
-        }
-    if (-not $libraries) {
-        throw "No TensorFlow Lite archives were found under $tensorflowBuildDirectory."
+        })
+    if ($libraries.Count -lt 30) {
+        throw "Only $($libraries.Count) TensorFlow Lite archives were found under $tensorflowBuildDirectory."
     }
 
-    Import-VisualStudioEnvironment -TargetArchitecture $architectureKey
-    Require-Command -Name "lib.exe"
-
-    $responseFile = Join-Path $tensorflowRoot "libmerge.rsp"
-    $lines = @(("/OUT:`"" + $combinedLibrary + "`""))
-    $lines += $libraries | ForEach-Object { "`"" + $_.FullName + "`"" }
-    Set-Content -LiteralPath $responseFile -Value $lines
-    & lib.exe "@$responseFile"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Merging the TensorFlow Lite archives failed with exit code $LASTEXITCODE."
+    $conflicts = $libraries | Group-Object -Property Name | Where-Object { $_.Count -gt 1 }
+    if ($conflicts) {
+        $names = ($conflicts | ForEach-Object { $_.Name }) -join ", "
+        throw "Duplicate TensorFlow Lite archive names: $names."
     }
-    Remove-Item -LiteralPath $responseFile
-    Require-File -Path $combinedLibrary -Description "merged TensorFlow Lite archive"
 
-    Write-Host "TensorFlow Lite deployed: $combinedLibrary"
+    New-Item -ItemType Directory -Path $deployLibDirectory -Force | Out-Null
+    foreach ($library in $libraries) {
+        Copy-Item -LiteralPath $library.FullName `
+            -Destination (Join-Path $deployLibDirectory $library.Name) -Force
+    }
+    Write-Host "TensorFlow Lite deployed: $($libraries.Count) archives in $deployLibDirectory"
 }
 
 function Build-Qt {
