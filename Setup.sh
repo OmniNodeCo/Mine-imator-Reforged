@@ -375,13 +375,19 @@ build_tflite() {
     done
 
     combined="$tensorflow_deploy_directory/libtensorflow_lite_all.a"
-    printf 'CREATE %s\n' "$combined" > "$dev_directory/TensorFlow/ar.mri"
-    for archive in $member_archives; do
-        printf 'ADDLIB %s\n' "$archive" >> "$dev_directory/TensorFlow/ar.mri"
-    done
-    printf 'SAVE\nEND\n' >> "$dev_directory/TensorFlow/ar.mri"
-    ar -M < "$dev_directory/TensorFlow/ar.mri"
-    rm -f "$dev_directory/TensorFlow/ar.mri"
+    if [ "$(uname)" = "Darwin" ]; then
+        # macOS ar is BSD-flavored and has no MRI script mode (-M);
+        # libtool -static is the canonical way to combine archives
+        libtool -static -o "$combined" $member_archives
+    else
+        printf 'CREATE %s\n' "$combined" > "$dev_directory/TensorFlow/ar.mri"
+        for archive in $member_archives; do
+            printf 'ADDLIB %s\n' "$archive" >> "$dev_directory/TensorFlow/ar.mri"
+        done
+        printf 'SAVE\nEND\n' >> "$dev_directory/TensorFlow/ar.mri"
+        ar -M < "$dev_directory/TensorFlow/ar.mri"
+        rm -f "$dev_directory/TensorFlow/ar.mri"
+    fi
     require_file "$combined" "merged TensorFlow Lite archive"
 
     echo "TensorFlow Lite deployed: $combined"
