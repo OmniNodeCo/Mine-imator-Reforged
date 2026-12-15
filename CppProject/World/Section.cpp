@@ -165,8 +165,8 @@ namespace CppProject
 					return false;
 				}
 				BoolType hasData = (dataArray.Size() * 2 >= blocksNeeded);
-				BoolType hasSkyLight = (skyLightArray.Size() * 2 >= blocksNeeded);
-				BoolType hasBlockLight = (blockLightArray.Size() * 2 >= blocksNeeded);
+				BoolType hasSkyLight = nbt->HasKey("SkyLight");
+				BoolType hasBlockLight = nbt->HasKey("BlockLight");
 
 				// "Add" holds the high bits of block ids 256+ (pre-1.13, e.g. modded
 				// blocks). Without it, ids like 3000 wrap to their low byte alone and
