@@ -122,7 +122,10 @@ runs:
       run: |
         echo "DEV_DIR=$HOME/Dev" >> $GITHUB_ENV
         brew install cmake libomp
-        # Best effort: lets any x86_64 helper binary run on ARM runners.
+        # ARM runners: the app is cross-compiled to x86_64 (Setup.sh's arch
+        # argument), which the M-series runners do several times faster than
+        # the Intel VMs. Rosetta lets the x86_64 helper binaries (Qt's
+        # moc/rcc from the cached x86_64 Qt install) run on the host.
         sudo softwareupdate --install-rosetta --agree-to-license || true
         # The committed CppGen is x86_64-only; build a native one instead.
         cmake -S CppGen -B build-cppgen -DCMAKE_BUILD_TYPE=Release
