@@ -53,8 +53,12 @@ jobs:
           created_at=$(jq -r .created_at <<<"$run_json")
           echo "Newest run: #$run_id (attempt $run_attempt, conclusion: $run_conclusion)"
 
-          if [ "$run_conclusion" != "failure" ]; then
-            echo "Run did not fail (or is still running); nothing to retry."
+          # A run whose macOS job was dropped ends as either "failure" (first
+          # attempt) or "cancelled" (after a re-run that got dropped again) -
+          # both are retryable. The precise gate below is the macOS job's own
+          # signature, so accept both here.
+          if [ "$run_conclusion" != "failure" ] && [ "$run_conclusion" != "cancelled" ]; then
+            echo "Run is still running or did not fail; nothing to retry."
             exit 0
           fi
 
