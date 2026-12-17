@@ -1,0 +1,93 @@
+# Self-healing for GitHub's hosted macOS runner capacity drops.
+#
+# The macOS job in build.yml occasionally gets dropped when the hosted
+# macos-15 pool is congested: the job is assigned a runner that never
+# actually provisions, sits in "waiting for a hosted runner to come
+# online" for exactly 15 minutes and is then cancelled without a single
+# step having run. The build itself is fine - it succeeds whenever a
+# real VM shows up.
+#
+# This workflow periodically looks at the newest build.yml run on this
+# branch and, if (and only if) its macOS job died from that signature,
+# re-runs the failed jobs. Real build failures (a job that actually ran
+# and failed) are left alone for a human.
+
+name: macOS runner retry
+
+on:
+  schedule:
+    # Every 15 minutes, matching the runner-drop window.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: macos-runner-retry
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Re-run macOS builds dropped by runner capacity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          # Newest build.yml run on this branch
+          run_json=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?branch=$GITHUB_REF_NAME&per_page=1" \
+            --jq '.workflow_runs[0] // empty')
+          if [ -z "$run_json" ]; then
+            echo "No build.yml runs on this branch; nothing to do."
+            exit 0
+          fi
+
+          run_id=$(jq -r .id <<<"$run_json")
+          run_attempt=$(jq -r .run_attempt <<<"$run_json")
+          run_conclusion=$(jq -r .conclusion <<<"$run_json")
+          created_at=$(jq -r .created_at <<<"$run_json")
+
+          echo "Newest build.yml run: #$run_id (attempt $run_attempt, conclusion: ${run_conclusion:-running})"
+
+          if [ "$run_conclusion" != "failure" ]; then
+            echo "Run did not fail (or is still running); nothing to retry."
+            exit 0
+          fi
+
+          # Do not resurrect old runs after quiet periods
+          age_hours=$(( ( $(date +%s) - $(date -d "$created_at" +%s) ) / 3600 ))
+          if [ "$age_hours" -ge 12 ]; then
+            echo "Run is ${age_hours}h old (>= 12h); leaving it alone."
+            exit 0
+          fi
+
+          # The macOS job must have been cancelled without any step running
+          mac_json=$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
+            --jq '.jobs[] | select(.name == "Build (macos)") | select(.run_attempt == '"$run_attempt"')')
+          if [ -z "$mac_json" ]; then
+            mac_json=$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
+              --jq '.jobs[] | select(.name == "Build (macos)")')
+          fi
+          mac_conclusion=$(jq -r .conclusion <<<"$mac_json")
+          steps_run=$(jq '[.steps[]? | select(.conclusion != null and .conclusion != "skipped")] | length' <<<"$mac_json")
+
+          echo "macOS job conclusion: ${mac_conclusion:-none}, steps executed: $steps_run"
+
+          if [ "$mac_conclusion" != "cancelled" ] || [ "$steps_run" != "0" ]; then
+            echo "Not a runner-capacity drop (job ran or failed for a real reason); leaving it alone."
+            exit 0
+          fi
+
+          if [ "$run_attempt" -ge 5 ]; then
+            echo "Already retried $((run_attempt - 1)) times; giving up so this cannot loop forever."
+            exit 0
+          fi
+
+          echo "Runner-capacity drop detected - re-running the failed jobs of run #$run_id"
+          gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun/failed-jobs" --silent
+          echo "Re-run requested."
