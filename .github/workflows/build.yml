@@ -23,7 +23,7 @@ on:
       platform:
         description: "Only build this platform: windows, linux, macos (default macos; empty = all)"
         required: false
-        default: "macos"""
+        default: "macos"
   # Auto-build the commit a tag-triggered Release published, so a re-run of
   # the Release workflow can bundle fresh binaries without a manual dispatch.
   # (workflow_run only fires for workflows on the default branch.)
