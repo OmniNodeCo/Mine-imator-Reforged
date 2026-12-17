@@ -39,9 +39,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Newest build.yml run on this branch
+          echo "Checkpoint 1: fetch newest build.yml run"
           run_json=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?branch=$GITHUB_REF_NAME&per_page=1" \
-            --jq '.workflow_runs[0] // empty')
+            --jq '.workflow_runs[0] // empty') || { echo "::error::runs list call failed"; exit 1; }
           if [ -z "$run_json" ]; then
             echo "No build.yml runs on this branch; nothing to do."
             exit 0
@@ -49,10 +49,9 @@ jobs:
 
           run_id=$(jq -r .id <<<"$run_json")
           run_attempt=$(jq -r .run_attempt <<<"$run_json")
-          run_conclusion=$(jq -r .conclusion <<<"$run_json")
+          run_conclusion=$(jq -r ".conclusion // \"running\"" <<<"$run_json")
           created_at=$(jq -r .created_at <<<"$run_json")
-
-          echo "Newest build.yml run: #$run_id (attempt $run_attempt, conclusion: ${run_conclusion:-running})"
+          echo "Newest run: #$run_id (attempt $run_attempt, conclusion: $run_conclusion)"
 
           if [ "$run_conclusion" != "failure" ]; then
             echo "Run did not fail (or is still running); nothing to retry."
@@ -66,17 +65,16 @@ jobs:
             exit 0
           fi
 
-          # The macOS job must have been cancelled without any step running
+          echo "Checkpoint 2: fetch the macOS job"
           mac_json=$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
-            --jq '.jobs[] | select(.name == "Build (macos)") | select(.run_attempt == '"$run_attempt"')')
+            --jq '.jobs[] | select(.name == "Build (macos)")') || { echo "::error::jobs list call failed"; exit 1; }
           if [ -z "$mac_json" ]; then
-            mac_json=$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
-              --jq '.jobs[] | select(.name == "Build (macos)")')
+            echo "No macOS job found on run #$run_id; nothing to retry."
+            exit 0
           fi
-          mac_conclusion=$(jq -r .conclusion <<<"$mac_json")
+          mac_conclusion=$(jq -r ".conclusion // \"running\"" <<<"$mac_json")
           steps_run=$(jq '[.steps[]? | select(.conclusion != null and .conclusion != "skipped")] | length' <<<"$mac_json")
-
-          echo "macOS job conclusion: ${mac_conclusion:-none}, steps executed: $steps_run"
+          echo "macOS job conclusion: $mac_conclusion, steps executed: $steps_run"
 
           if [ "$mac_conclusion" != "cancelled" ] || [ "$steps_run" != "0" ]; then
             echo "Not a runner-capacity drop (job ran or failed for a real reason); leaving it alone."
@@ -88,6 +86,12 @@ jobs:
             exit 0
           fi
 
-          echo "Runner-capacity drop detected - re-running the failed jobs of run #$run_id"
-          gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun/failed-jobs" --silent
-          echo "Re-run requested."
+          echo "Checkpoint 3: request the re-run"
+          if gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun/failed-jobs" >/tmp/rerun.out 2>/tmp/rerun.err; then
+            echo "Re-run requested for run #$run_id."
+            cat /tmp/rerun.out || true
+          else
+            echo "::error::rerun API call failed for run #$run_id:"
+            cat /tmp/rerun.err || true
+            exit 1
+          fi
