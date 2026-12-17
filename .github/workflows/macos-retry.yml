@@ -87,7 +87,7 @@ jobs:
           fi
 
           echo "Checkpoint 3: request the re-run"
-          if gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun/failed-jobs" >/tmp/rerun.out 2>/tmp/rerun.err; then
+          if gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun-failed-jobs" >/tmp/rerun.out 2>/tmp/rerun.err; then
             echo "Re-run requested for run #$run_id."
             cat /tmp/rerun.out || true
           else
