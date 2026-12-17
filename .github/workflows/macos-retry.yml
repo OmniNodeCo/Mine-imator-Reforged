@@ -60,8 +60,8 @@ jobs:
 
           # Do not resurrect old runs after quiet periods
           age_hours=$(( ( $(date +%s) - $(date -d "$created_at" +%s) ) / 3600 ))
-          if [ "$age_hours" -ge 12 ]; then
-            echo "Run is ${age_hours}h old (>= 12h); leaving it alone."
+          if [ "$age_hours" -ge 24 ]; then
+            echo "Run is ${age_hours}h old (>= 24h); leaving it alone."
             exit 0
           fi
 
@@ -81,7 +81,7 @@ jobs:
             exit 0
           fi
 
-          if [ "$run_attempt" -ge 5 ]; then
+          if [ "$run_attempt" -ge 12 ]; then
             echo "Already retried $((run_attempt - 1)) times; giving up so this cannot loop forever."
             exit 0
           fi
