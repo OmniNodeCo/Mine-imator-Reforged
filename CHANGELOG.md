@@ -4,6 +4,33 @@ This repository carries mbanders' Mine-imator 2.0.2 Continuation Build forward
 under the Reforged identity. This changelog covers changes made on top of the
 Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
 
+## Reforged 1.2.1 (2026-12-13)
+
+Hotfix release for 1.2.0.
+
+### Bug fixes
+
+* **Fixed a crash when opening the Content center, Addons browser,
+  Timeline physics or Generate world popups.** Their draw scripts
+  referenced the popup through a bare `popup` variable, which resolves
+  to an app-scope member only unrelated popups (block settings) ever
+  set - unset (0) on a fresh session, the first frame looked up
+  instance 0 and aborted with `Invalid id 0 in Asset::Find`. Each draw
+  script now keeps a proper local reference to its popup, matching the
+  `popup_block_settings_draw` idiom.
+* **Fixed 47 `[WARNING] Variant: ToInt() invalid type String` lines at
+  startup.** The shader value list iterated `shader_value_map` with a
+  key variable compiled as an int (CppGen infers `ds_map_find_first/
+  next` as returning the map's value type), converting every string key
+  through `ToInt()`. The keys are passed through `string()` now, so the
+  variable compiles as a string.
+* **Fixed the visible performance test switching to offscreen after its
+  first frame.** `perf_update` compared the performance popup against
+  the same stale `popup` member instead of `popup_current`.
+* Popup version badges (Content center, Physics, Performance, World
+  generator, Addons) showed stale hard-coded versions ("Reforged
+  1.1.1"-"1.1.15"); they now track the application version.
+
 ## Reforged 1.2.0 (2026-12-12)
 
 The Mine-imator 2.1 Pre-release 1 merge: the whole 2.1 feature set lands in

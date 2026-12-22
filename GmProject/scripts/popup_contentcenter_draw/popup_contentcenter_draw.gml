@@ -2,6 +2,13 @@
 
 function popup_contentcenter_draw()
 {
+	// The popup this script draws. Without a local, a bare "popup." resolves
+	// to the app-scope "popup" member (set by unrelated popups like block
+	// settings, 0 when unset) - Obj(0) then fatals with "Invalid id 0" on
+	// the first frame. popup_block_settings_draw uses the same local idiom.
+	var popup;
+	popup = popup_contentcenter
+
 	var pad, headerh, menuw, listw, rowh;
 	pad = 12
 	headerh = 32
@@ -233,6 +240,10 @@ function popup_contentcenter_draw()
 
 function popup_contentcenter_draw_details(item, detx, dety, detw, deth)
 {
+	// Local popup reference - see the note in popup_contentcenter_draw
+	var popup;
+	popup = popup_contentcenter
+
 	var pad;
 	pad = 16
 	

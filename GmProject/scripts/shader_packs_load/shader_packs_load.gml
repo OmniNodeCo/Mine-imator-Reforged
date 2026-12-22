@@ -78,12 +78,16 @@ function shader_packs_load()
 	ds_map_add(shader_group_map, "distort", e_cam_fx.DISTORT)
 	// All shader-scope values, for resetting before a pack is applied
 	shader_value_list = ds_list_create()
-	var key;
-	key = ds_map_find_first(shader_value_map)
+	// Note: wrap the find results in string(). CppGen infers the return of
+	// ds_map_find_first/next from the map's VALUE type (int here, from the
+	// ds_map_add calls above), but these functions return the string KEYS -
+	// storing them in an IntType converts each key via ToInt() and logs a
+	// warning per entry on startup (47 with the built-in value map).
+	var key = string(ds_map_find_first(shader_value_map))
 	repeat (ds_map_size(shader_value_map))
 	{
 		ds_list_add(shader_value_list, shader_value_map[?key])
-		key = ds_map_find_next(shader_value_map, key)
+		key = string(ds_map_find_next(shader_value_map, key))
 	}
 	
 	// Free the previous pack list on refresh

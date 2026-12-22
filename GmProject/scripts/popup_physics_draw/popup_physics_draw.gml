@@ -8,6 +8,12 @@
 
 function popup_physics_draw()
 {
+	// Local popup reference - a bare "popup." would resolve to the app-scope
+	// "popup" member (set by unrelated popups, 0 when unset) and fatal with
+	// "Invalid id 0" on the first frame. See popup_block_settings_draw.
+	var popup;
+	popup = popup_physics
+
 	var halfw, selcount, selscenery, selrigs, rigroots;
 	halfw = (dw - 8) / 2
 

@@ -7,6 +7,12 @@
 
 function popup_worldgenerator_draw()
 {
+	// Local popup reference - a bare "popup." would resolve to the app-scope
+	// "popup" member (set by unrelated popups, 0 when unset) and fatal with
+	// "Invalid id 0" on the first frame. See popup_block_settings_draw.
+	var popup;
+	popup = popup_worldgenerator
+
 	var halfw, thirdw, quarterw;
 	halfw = (dw - 8) / 2
 	thirdw = (dw - 16) / 3

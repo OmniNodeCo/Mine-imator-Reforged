@@ -57,7 +57,9 @@ function perf_update()
 		{
 			// The visible test renders its load inside the popup; when the
 			// popup is closed mid-test it continues invisibly
-			if (perf_test_visible && popup != popup_performance)
+			// (popup_current: the app member popup_show/popup_close maintain;
+			// a bare "popup" reads an unrelated stale member)
+			if (perf_test_visible && popup_current != popup_performance)
 				perf_test_visible = false
 			
 			if (!perf_test_visible)
