@@ -51,13 +51,20 @@ function action_contentcenter_install()
 	{
 		// Shaders, addons and particles install straight into the app
 		source = link_content + filename
-		
+
 		if (menu = 1)
 			target = shaders_directory + filename
 		else if (menu = 2)
 			target = temp_file
 		else
-			target = particles_directory + filename
+		{
+			// Particle presets install into their own "Downloaded" folder so
+			// they show up next to Effects/Weather in the bench preset
+			// browser (which only lists particle_folders subdirectories)
+			if (!directory_exists_lib(particles_directory + "Downloaded/"))
+				directory_create_lib(particles_directory + "Downloaded/")
+			target = particles_directory + "Downloaded/" + filename
+		}
 	}
 	
 	pop.downloading = filename

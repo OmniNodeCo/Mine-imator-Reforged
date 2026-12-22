@@ -726,6 +726,7 @@
 			"Default": "Default spawner",
 			"effects": "Effects",
 			"weather": "Weather",
+			"downloaded": "Downloaded",
 			"project": "Project"
 		},
 		"text_text": "Text",

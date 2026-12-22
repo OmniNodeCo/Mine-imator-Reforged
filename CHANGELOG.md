@@ -27,6 +27,14 @@ Hotfix release for 1.2.0.
 * **Fixed the visible performance test switching to offscreen after its
   first frame.** `perf_update` compared the performance popup against
   the same stale `popup` member instead of `popup_current`.
+* **Content center: installed particle presets are now visible.** They
+  downloaded into the flat `Particles/` root, which the bench preset
+  browser never lists (it only reads the `Effects` and `Weather`
+  subfolders). Presets from the content center now install into a
+  `Downloaded` folder that appears as its own tab next to Effects and
+  Weather. The release content server also staged the bundled presets
+  from the wrong (flat) layout, which failed the 1.2.0 release's
+  packaging step - fixed together with the dev content server.
 * Popup version badges (Content center, Physics, Performance, World
   generator, Addons) showed stale hard-coded versions ("Reforged
   1.1.1"-"1.1.15"); they now track the application version.

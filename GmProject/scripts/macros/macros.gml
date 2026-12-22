@@ -224,8 +224,8 @@ function macros()
 	#macro block_build_lists				[ "building", "colored", "natural", "functional", "redstone" ]
 	#macro default_sound					"Step / Grass 1"
 	#macro default_music					"Records / Cat"
-	#macro particle_folders					[ "Effects", "Weather" ]
-	#macro particle_folders_default			[ "Default", "Snow" ]
+	#macro particle_folders					[ "Effects", "Weather", "Downloaded" ]
+	#macro particle_folders_default		[ "Default", "Snow", "" ]
 	#macro default_text						"AaBbCc"
 	#macro light_shadows_threshold			10
 	#macro default_tonemapper				e_tonemapper.LOTTES
