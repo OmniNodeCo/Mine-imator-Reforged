@@ -117,14 +117,21 @@ def catalog_addons():
 
 def catalog_particles():
     items = []
-    for fn in sorted(os.listdir(PARTICLES_DIR)):
-        if not fn.endswith(".miparticles"):
+    # Particle presets live in Particles/<folder>/ subdirectories (the bench
+    # groups them into Effects/Weather tabs); serve them flat with URL-safe
+    # names, like the Release workflow stages them.
+    for sub in sorted(os.listdir(PARTICLES_DIR)):
+        d = os.path.join(PARTICLES_DIR, sub)
+        if not os.path.isdir(d):
             continue
-        items.append({
-            "name": fn[:-len(".miparticles")].replace("_", " "),
-            "description": "",
-            "file": fn,
-        })
+        for fn in sorted(os.listdir(d)):
+            if not fn.endswith(".miparticles"):
+                continue
+            items.append({
+                "name": fn[:-len(".miparticles")].replace("_", " "),
+                "description": "",
+                "file": fn.replace(" ", "_"),
+            })
     return items
 
 
@@ -147,6 +154,12 @@ def find_file(name):
     """Locate a flat-served file across the content directories."""
     for d in FILE_DIRS.values():
         path = os.path.join(d, name)
+        if os.path.isfile(path):
+            return path
+    # Particle presets are staged flat with underscore names but live in
+    # Particles/<folder>/ subdirectories - map the flat name back.
+    for sub in os.listdir(PARTICLES_DIR):
+        path = os.path.join(PARTICLES_DIR, sub, name.replace("_", " "))
         if os.path.isfile(path):
             return path
     return None

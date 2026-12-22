@@ -439,7 +439,15 @@ jobs:
           # (+ their catalogs, same layout Tools/content-server serves)
           cp GmProject/datafiles/Data/Shaders/*.mishader dist/rigs/
           cp GmProject/datafiles/Data/Addons/*.miaddon dist/rigs/
-          cp GmProject/datafiles/Particles/*.miparticles dist/rigs/
+          # Particle presets live in Particles/<folder>/ subdirectories (the
+          # bench groups them into Effects/Weather tabs). Stage them flat with
+          # URL-safe names (spaces -> underscores): the catalog derives the
+          # display name back from the underscores.
+          for f in GmProject/datafiles/Particles/*/*.miparticles; do
+            [ -e "$f" ] || continue
+            base="$(basename "$f")"
+            cp "$f" "dist/rigs/${base// /_}"
+          done
           python3 - <<'EOF'
           import glob, json, os, zipfile
 
@@ -485,8 +493,9 @@ jobs:
 
           def particle_catalog():
               return [{"name": os.path.basename(f)[:-len(".miparticles")].replace("_", " "),
-                          "description": "", "file": os.path.basename(f)}
-                      for f in sorted(glob.glob("GmProject/datafiles/Particles/*.miparticles"))]
+                          "description": "",
+                          "file": os.path.basename(f).replace(" ", "_")}
+                      for f in sorted(glob.glob("GmProject/datafiles/Particles/*/*.miparticles"))]
 
           for name, items in (("shaders.json", shader_catalog()),
                               ("addons.json", addon_catalog()),
