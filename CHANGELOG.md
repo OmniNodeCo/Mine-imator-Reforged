@@ -4,6 +4,73 @@ This repository carries mbanders' Mine-imator 2.0.2 Continuation Build forward
 under the Reforged identity. This changelog covers changes made on top of the
 Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
 
+## Reforged 1.2.0 (2026-12-12)
+
+The Mine-imator 2.1 Pre-release 1 merge: the whole 2.1 feature set lands in
+Reforged, on top of everything the Continuation Build line already had.
+
+### New features
+
+* **Content center** (File > Content center). One in-app browser for the
+  Reforged library: **rigs**, **shader packs**, **addons** and **particle
+  presets** - hosted downloads with progress, size and one-click install,
+  search, and per-item details (author, description, source). Items hosted
+  on their author's own page open it directly.
+* **Addon system.** Addons bundle rigs, shader packs and particle presets
+  into one installable `.miaddon` package (File > Install addon). Installed
+  addons appear in the Addons browser with their contents, import their
+  rigs into the bench on demand, and uninstall cleanly.
+* **Shader packs.** The camera shader menu now lists installable packs with
+  name, author and description. Install ready-made `.mishader` packs from
+  the content center, or import a Minecraft shaderpack zip to get an
+  approximation of its look. Packs set the full camera effect value set
+  (tonemapper, exposure, gamma, DOF, bloom, lens dirt, color correction,
+  grain, vignette, chromatic aberration, distortion).
+* **Timeline physics** (Edit > Physics). Bake physics onto the selected
+  timeline objects as keyframes, fully undoable: **fall and bounce**,
+  **throw**, **pendulum swing**, **settle**, **scenery collapse** (loose
+  blocks fall while supported ones keep still) and **ragdoll** (rigs
+  crumple part by part, every limb falling and flopping on its joint,
+  staggered by depth).
+* **World generator** (File > Generate world). Seeded random worlds -
+  hills, islands, mountains or flat land, any climate, with caves, water,
+  trees, villages and cities - written as a schematic and placed on the
+  workbench as a new scenery. Same seed and settings, same world.
+* **Performance system.** A hardware test (with a live FPS/frame-time
+  graph) detects the machine's class, and performance mode picks Low-end
+  or Normal automatically (manual override in Settings). Optional FPS
+  counter in the corner of the workbench.
+* **Camera effect timelines.** Camera post-processing (tonemapper with
+  ACES and Reinhard, exposure, gamma, light management) is now animated
+  on its own effect timeline, alongside all the existing camera FX.
+* **Audio and video on the timeline.** Sound browser with category
+  filters (ambient, block, damage, dig, entity, music - game, menu,
+  records), audio tracks, and video files with adjustable volume.
+* **Build mode upgrades.** First-person build mode, build **hotbars**
+  (create, name, duplicate, reorder, scroll), and categorized build tool
+  lists.
+* **Block settings, armor and banners.** The block settings dialog gains
+  per-property block filters, block integrity, palettes and randomize;
+  a full **armor trim editor** (material, pattern, per-piece) and a
+  **banner pattern editor** join the bench.
+* **Editor polish.** Text objects get outline, anti-aliasing and
+  alignment options; new ease curves and transition menus; toast
+  notifications; micro-animations on buttons; richer keybind UI with
+  context menus; image/item sheet and font import dialogs; a new home
+  screen with recent projects.
+* **Minecraft 26.x assets.** Blocks, models, biomes (pale garden, ice
+  and sulfur caves, dappled forest) and swatches for the 26.x asset
+  series, bundled and selectable in Settings.
+
+### Under the hood
+
+* Base upgraded from Mine-imator 2.0.2 (Continuation Build 1.0.15) to
+  **Mine-imator 2.1 Pre-release 1** - the full upstream feature set,
+  with the Reforged build, content library and release automation
+  carried over and adapted.
+* Builds: macOS now compiles on Apple Silicon (macos-15) runners with
+  automatic retry when GitHub's macOS pool drops a job.
+
 ## Reforged 1.1.15 (2026-12-09)
 
 ### New features
